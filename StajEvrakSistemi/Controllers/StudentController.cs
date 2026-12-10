@@ -62,8 +62,22 @@ public class StudentController : Controller
             sorunlar.Add(("TC Kimlik No", "Belgedeki kimlik numarası sistemdeki kayıtla uyuşmuyor."));
         if (Farkli(model.Uyruk, ogrenci.Uyruk))
             sorunlar.Add(("Uyruk", "Belgedeki uyruk sistemdeki kayıtla uyuşmuyor."));
+        if (model.DogumTarihi?.Date != ogrenci.DogumTarihi.Date)
+            sorunlar.Add(("Doğum tarihi", "Belgedeki doğum tarihi sistemdeki kayıtla uyuşmuyor."));
+        if (Farkli(model.OgrenciNo, ogrenci.OgrenciNo))
+            sorunlar.Add(("Öğrenci no", "Belgedeki öğrenci numarası sistemdeki kayıtla uyuşmuyor."));
+        if (Farkli(model.Bolum, ogrenci.Bolum))
+            sorunlar.Add(("Bölüm", "Belgedeki bölüm sistemdeki kayıtla uyuşmuyor."));
+        if ((model.OncekiStajGunSayisi ?? 0) != ogrenci.OncekiStajGunSayisi)
+            sorunlar.Add(("Önceki staj günü", "Belgedeki önceki staj gün sayısı sistemdeki kayıtla uyuşmuyor."));
+        if (Farkli(model.Eposta, ogrenci.Email))
+            sorunlar.Add(("Öğrenci e-posta", "Belgedeki e-posta sistemdeki kayıtla uyuşmuyor."));
+        if (Farkli(model.Telefon, ogrenci.Telefon))
+            sorunlar.Add(("Öğrenci telefon", "Belgedeki telefon sistemdeki kayıtla uyuşmuyor."));
+        if (Farkli(model.Adres, ogrenci.Adres))
+            sorunlar.Add(("Öğrenci adres", "Belgedeki adres sistemdeki kayıtla uyuşmuyor."));
 
-        // doğrulayıcılara verilecek bilgiler
+        // doğrulayıcılara verilecek bilgiler (öğrenci bloğu)
         var ctx = new ValidationContext
         {
             TcKimlikNo = model.TcKimlikNo ?? "",
@@ -84,10 +98,10 @@ public class StudentController : Controller
         // hepsi BaseValidator, döngüde aynı Validate çağrılıyor (çok biçimlilik)
         var kontroller = new List<(string Alan, BaseValidator Dogrulayici)>
         {
-            ("TC Kimlik No", new TcKimlikValidator()),
-            ("Telefon", new TelefonValidator()),
-            ("E-posta", new EpostaValidator()),
-            ("Adres", new AdresValidator()),
+            ("Öğrenci TC kimlik", new TcKimlikValidator()),
+            ("Öğrenci telefon", new TelefonValidator()),
+            ("Öğrenci e-posta", new EpostaValidator()),
+            ("Öğrenci adres", new AdresValidator()),
             ("Mühendis", new MuhendisValidator()),
             ("Öğretim yılı", new OgretimYiliValidator()),
             ("Teslim tarihi", new TeslimTarihiValidator()),
@@ -101,7 +115,44 @@ public class StudentController : Controller
                 sorunlar.Add((alan, sonuc.Message!));
         }
 
-        // basit tarih kontrolleri (30 gün ve staj günü kuralları sonra gelecek)
+        // staj yeri ve işveren için ayrı bilgi paketleri, aynı doğrulayıcılar çalışıyor
+        var ctxIsyeri = new ValidationContext
+        {
+            Telefon = model.IsyeriTelefon ?? "",
+            Eposta = model.IsyeriEposta ?? "",
+            Adres = model.IsyeriAdres ?? ""
+        };
+        var ctxIsveren = new ValidationContext
+        {
+            Telefon = model.IsverenTelefon ?? "",
+            Eposta = model.IsverenEposta ?? ""
+        };
+
+        var blokKontrolleri = new List<(string Alan, BaseValidator Dogrulayici, ValidationContext Baglam)>
+        {
+            ("Staj yeri telefon", new TelefonValidator(), ctxIsyeri),
+            ("Staj yeri e-posta", new EpostaValidator(), ctxIsyeri),
+            ("Staj yeri adres", new AdresValidator(), ctxIsyeri),
+            ("İşveren telefon", new TelefonValidator(), ctxIsveren),
+            ("İşveren e-posta", new EpostaValidator(), ctxIsveren)
+        };
+
+        foreach (var (blokAlan, blokDogrulayici, blokBaglam) in blokKontrolleri)
+        {
+            var blokSonuc = blokDogrulayici.Validate(blokBaglam);
+            if (!blokSonuc.IsValid)
+                sorunlar.Add((blokAlan, blokSonuc.Message!));
+        }
+
+        // işveren kısmı ve staj yeri adı boş olmamalı (doküman 6.4, imza ve kaşe OCR ile finalde)
+        if (string.IsNullOrWhiteSpace(model.IsverenAdSoyad))
+            sorunlar.Add(("İşveren ad soyad", "İşveren adı soyadı boş olamaz."));
+        if (string.IsNullOrWhiteSpace(model.IsverenGorev))
+            sorunlar.Add(("İşveren görev", "İşveren görev/unvan bilgisi boş olamaz."));
+        if (string.IsNullOrWhiteSpace(model.IsyeriAdi))
+            sorunlar.Add(("Staj yeri adı", "Staj yerinin adı boş olamaz."));
+
+        // tarihler boş ya da ters mi, diğer tarih kuralları doğrulayıcılarda
         if (model.StajBaslangic == null || model.StajBitis == null)
             sorunlar.Add(("Staj tarihleri", "Staj başlangıç ve bitiş tarihi girilmelidir."));
         else if (model.StajBitis < model.StajBaslangic)
@@ -121,29 +172,56 @@ public class StudentController : Controller
             StudentId = ogrenci.Id,
             FilePath = kayitAdi,
             FileType = uzanti,
+
+            // öğrenci bloğu
             OgrenciAdSoyad = model.AdSoyad ?? "",
             TcKimlikNo = model.TcKimlikNo ?? "",
             Uyruk = model.Uyruk ?? "T.C.",
+            DogumTarihi = model.DogumTarihi,
+            OgrenciNo = model.OgrenciNo ?? "",
+            Bolum = model.Bolum ?? "",
+            OncekiStajGunSayisi = model.OncekiStajGunSayisi ?? 0,
+            SaglikYardimiStatusu = model.SaglikYardimiStatusu ?? "",
             OgretimYili = model.OgretimYili ?? "",
-            StajBaslangic = model.StajBaslangic,
-            StajBitis = model.StajBitis,
             Telefon = model.Telefon ?? "",
             Eposta = model.Eposta ?? "",
             Adres = model.Adres ?? "",
+
+            // staj bilgileri
+            StajBaslangic = model.StajBaslangic,
+            StajBitis = model.StajBitis,
             MuhendisSayisi = model.MuhendisSayisi ?? 0,
             MuhendisBolumu = model.MuhendisBolumu ?? "",
             HaftalikGunler = string.Join(",", model.HaftalikGunler ?? new List<DayOfWeek>()),
             BelgedekiGunSayisi = model.BelgedekiGunSayisi ?? 0,
             HesaplananGunSayisi = (model.StajBaslangic != null && model.StajBitis != null)
-            ? StajGunHesaplayici.Hesapla(model.StajBaslangic.Value, model.StajBitis.Value,
-                                         model.HaftalikGunler ?? new List<DayOfWeek>())
-            : 0
+                ? StajGunHesaplayici.Hesapla(model.StajBaslangic.Value, model.StajBitis.Value,
+                                             model.HaftalikGunler ?? new List<DayOfWeek>())
+                : 0,
+
+            // staj yeri bloğu
+            IsyeriAdi = model.IsyeriAdi ?? "",
+            HizmetAlani = model.HizmetAlani ?? "",
+            IsyeriTelefon = model.IsyeriTelefon ?? "",
+            IsyeriFaks = model.IsyeriFaks,
+            IsyeriEposta = model.IsyeriEposta ?? "",
+            IsyeriWeb = model.IsyeriWeb ?? "",
+            IsyeriAdres = model.IsyeriAdres ?? "",
+            Yurtdisi = model.Yurtdisi,
+            CalisanSayisi = model.CalisanSayisi ?? 0,
+            UcretAliyor = model.UcretAliyor,
+
+            // işveren bloğu
+            IsverenAdSoyad = model.IsverenAdSoyad ?? "",
+            IsverenGorev = model.IsverenGorev ?? "",
+            IsverenEposta = model.IsverenEposta ?? "",
+            IsverenTelefon = model.IsverenTelefon ?? ""
         };
 
         // Yüklendi → İnceleniyor
         belge.ChangeStatus(DocumentStatus.Inceleniyor);
 
-        // sorun varsa Hatalı/Eksik, yoksa Onaylandı (Tamamlandı'ya geçiş final aşamasında)
+        // sorun varsa Hatalı/Eksik, yoksa Onaylandı (Tamamlandı'ya geçiş admin tarafında)
         belge.ChangeStatus(sorunlar.Count == 0 ? DocumentStatus.Onaylandi : DocumentStatus.HataliEksik);
 
         // rapor ve içindeki hatalar

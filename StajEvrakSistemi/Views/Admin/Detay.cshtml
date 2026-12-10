@@ -20,4 +20,7 @@ else
     </table>
 }
 
-<a asp-action="Basvurular" class="btn btn-secondary">Listeye dön</a>
+@* öğrenci sayfasındaki özetin aynısı *@
+@await Html.PartialAsync("_BelgeOzeti", Model.Document!)
+
+<a asp-action="Basvurular" class="btn btn-secondary mt-3">Listeye dön</a>

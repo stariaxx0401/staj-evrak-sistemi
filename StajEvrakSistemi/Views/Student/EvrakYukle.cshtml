@@ -3,33 +3,59 @@
 <h2>Ek-16 Yükle</h2>
 
 <div class="row">
-    <div class="col-md-7">
+    <div class="col-md-8">
         @* enctype="multipart/form-data": dosya göndermek için şart *@
         <form method="post" enctype="multipart/form-data">
-            @* hata mesajları burada çıkıyor *@
             <div asp-validation-summary="All" class="text-danger mb-2"></div>
 
-            <div class="mb-3">
+            <div class="mb-4">
                 <label class="form-label">Ek-16 belgesi (Word, PDF, JPEG veya PNG)</label>
                 <input asp-for="Dosya" class="form-control" accept=".doc,.docx,.pdf,.jpg,.jpeg,.png" />
             </div>
 
-            <h5>Belgede yazan bilgiler</h5>
-            <div class="mb-2"><label class="form-label">Ad Soyad</label><input asp-for="AdSoyad" class="form-control" /></div>
-            <div class="mb-2"><label class="form-label">TC / Yabancı kimlik no</label><input asp-for="TcKimlikNo" class="form-control" /></div>
+            <h4>Öğrencinin bilgileri</h4>
+            <div class="mb-2"><label class="form-label">Adı soyadı</label><input asp-for="AdSoyad" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">T.C. kimlik no</label><input asp-for="TcKimlikNo" class="form-control" /></div>
             <div class="mb-2"><label class="form-label">Uyruk (T.C. veya Yabancı)</label><input asp-for="Uyruk" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Doğum tarihi</label><input asp-for="DogumTarihi" type="date" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Öğrenci numarası</label><input asp-for="OgrenciNo" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Bölümü</label><input asp-for="Bolum" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Daha önce yaptığı staj gün sayısı</label><input asp-for="OncekiStajGunSayisi" class="form-control" /></div>
             <div class="mb-2"><label class="form-label">Öğretim yılı ve yarıyıl (örn. 2025-2026 Bahar)</label><input asp-for="OgretimYili" class="form-control" /></div>
-            <div class="mb-2"><label class="form-label">Staj başlangıç tarihi</label><input asp-for="StajBaslangic" class="form-control" /></div>
-            <div class="mb-2"><label class="form-label">Staj bitiş tarihi</label><input asp-for="StajBitis" class="form-control" /></div>
-            <div class="mb-2"><label class="form-label">Telefon (+90 xxx xxx xx xx)</label><input asp-for="Telefon" class="form-control" /></div>
             <div class="mb-2"><label class="form-label">E-posta</label><input asp-for="Eposta" class="form-control" /></div>
-            <div class="mb-2"><label class="form-label">Adres</label><input asp-for="Adres" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Telefon (+90 xxx xxx xx xx)</label><input asp-for="Telefon" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">İkametgâh adresi</label><input asp-for="Adres" class="form-control" /></div>
+            <div class="mb-4">
+                <label class="form-label">Sağlık yardım statüsü (1-6)</label>
+                <select asp-for="SaglikYardimiStatusu" class="form-select">
+                    <option value="">Seçiniz</option>
+                    <option value="1">1 - Genel sağlık sigortası kapsamındayım</option>
+                    <option value="2">2 - Anne-baba üzerinden sağlık yardımı almaktayım</option>
+                    <option value="3">3 - SSK'ya tabi olarak çalıştığımdan kendi sağlık yardımım var</option>
+                    <option value="4">4 - Bağ-Kur'a tabi olarak çalıştığımdan kendi sağlık yardımım var</option>
+                    <option value="5">5 - Emekli Sandığı'na tabi olarak çalıştığımdan kendi sağlık yardımım var</option>
+                    <option value="6">6 - Sosyal güvencem olmadığından sağlık yardımı alamıyorum</option>
+                </select>
+            </div>
+
+            <h4>Staj yapılan yer</h4>
+            <div class="mb-2"><label class="form-label">Adı</label><input asp-for="IsyeriAdi" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Hizmet alanı</label><input asp-for="HizmetAlani" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Telefon (+90 xxx xxx xx xx)</label><input asp-for="IsyeriTelefon" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Faks (boş bırakılabilir)</label><input asp-for="IsyeriFaks" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">E-posta</label><input asp-for="IsyeriEposta" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Web adresi</label><input asp-for="IsyeriWeb" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Adres bilgisi</label><input asp-for="IsyeriAdres" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Staj başlangıç tarihi</label><input asp-for="StajBaslangic" type="date" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Staj bitiş tarihi</label><input asp-for="StajBitis" type="date" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Belgede yazan staj gün sayısı</label><input asp-for="BelgedekiGunSayisi" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Çalışan sayısı</label><input asp-for="CalisanSayisi" class="form-control" /></div>
             <div class="mb-2"><label class="form-label">Mühendis sayısı</label><input asp-for="MuhendisSayisi" class="form-control" /></div>
-            <div class="mb-3"><label class="form-label">Mühendisin mezun olduğu bölüm (5'ten azsa zorunlu)</label><input asp-for="MuhendisBolumu" class="form-control" /></div>
-            
+            <div class="mb-2"><label class="form-label">Mühendisin mezun olduğu bölüm (5'ten azsa zorunlu)</label><input asp-for="MuhendisBolumu" class="form-control" /></div>
+
             <div class="mb-2">
                 <label class="form-label">Haftalık staj günleri</label><br />
-                @* value'lar DayOfWeek adlarıyla aynı olmalı, model bağlama bu adlara bakıyor *@
+                @* value'lar DayOfWeek adlarıyla aynı olmalı *@
                 <label class="me-2"><input type="checkbox" name="HaftalikGunler" value="Monday" /> Pzt</label>
                 <label class="me-2"><input type="checkbox" name="HaftalikGunler" value="Tuesday" /> Sal</label>
                 <label class="me-2"><input type="checkbox" name="HaftalikGunler" value="Wednesday" /> Çar</label>
@@ -37,13 +63,17 @@
                 <label class="me-2"><input type="checkbox" name="HaftalikGunler" value="Friday" /> Cum</label>
                 <label class="me-2"><input type="checkbox" name="HaftalikGunler" value="Saturday" /> Cmt</label>
             </div>
-            <div class="mb-3">
-                <label class="form-label">Belgede yazan toplam staj günü</label>
-                <input asp-for="BelgedekiGunSayisi" class="form-control" />
-            </div>
+
+            <div class="form-check mb-1"><input asp-for="Yurtdisi" class="form-check-input" /><label class="form-check-label">Yurtdışı stajı</label></div>
+            <div class="form-check mb-4"><input asp-for="UcretAliyor" class="form-check-input" /><label class="form-check-label">Ücret alıyor</label></div>
+
+            <h4>İşveren veya yetkilinin</h4>
+            <div class="mb-2"><label class="form-label">Adı soyadı</label><input asp-for="IsverenAdSoyad" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">Görev / unvanı</label><input asp-for="IsverenGorev" class="form-control" /></div>
+            <div class="mb-2"><label class="form-label">E-posta</label><input asp-for="IsverenEposta" class="form-control" /></div>
+            <div class="mb-4"><label class="form-label">Telefon (+90 xxx xxx xx xx)</label><input asp-for="IsverenTelefon" class="form-control" /></div>
 
             <button type="submit" class="btn btn-primary">Yükle ve Kontrol Et</button>
-
         </form>
     </div>
-</div>
+</div>sorun yok
