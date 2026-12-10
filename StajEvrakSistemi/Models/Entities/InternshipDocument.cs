@@ -58,6 +58,9 @@ public class InternshipDocument
     public string IsverenEposta { get; set; } = "";
     public string IsverenTelefon { get; set; } = "";
 
+    // google form
+    public string? GoogleFormUrl { get; set; }
+
     // durumu değiştirir, akışa uymayan geçişleri engeller
     public void ChangeStatus(DocumentStatus yeni, bool adminMi = false)
     {

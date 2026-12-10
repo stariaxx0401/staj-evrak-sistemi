@@ -16,6 +16,9 @@ public class StudentController : Controller
     private readonly AppDbContext _db;
     private readonly IWebHostEnvironment _env;
 
+    // Google Form adresi gerçekten açılıyor mu diye bakmak için, 5 saniye bekliyoruz
+    private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(5) };
+
     // veritabanı ve klasör bilgisi otomatik geliyor
     public StudentController(AppDbContext db, IWebHostEnvironment env)
     {
@@ -25,9 +28,15 @@ public class StudentController : Controller
 
     public IActionResult Index() => View();
 
+    // =====================================================
+    // 1) EVRAK YÜKLEME FORMU (GET)
+    // =====================================================
     [HttpGet]
     public IActionResult EvrakYukle() => View(new EvrakYukleViewModel());
 
+    // =====================================================
+    // 2) EVRAK YÜKLEME VE KONTROL (POST)
+    // =====================================================
     [HttpPost]
     public IActionResult EvrakYukle(EvrakYukleViewModel model)
     {
@@ -55,7 +64,7 @@ public class StudentController : Controller
         // kontrol sonucunda çıkan sorunlar (alan adı, mesaj)
         var sorunlar = new List<(string Alan, string Mesaj)>();
 
-        // belgedeki öğrenci bilgileri veritabanındaki kayıtla uyuşuyor mu (doküman 4.3)
+        // ---- belgedeki öğrenci bilgileri veritabanındaki kayıtla uyuşuyor mu (doküman 4.3) ----
         if (Farkli(model.AdSoyad, ogrenci.AdSoyad))
             sorunlar.Add(("Ad Soyad", "Belgedeki ad soyad sistemdeki kayıtla uyuşmuyor."));
         if (Farkli(model.TcKimlikNo, ogrenci.TcKimlikNo))
@@ -77,7 +86,7 @@ public class StudentController : Controller
         if (Farkli(model.Adres, ogrenci.Adres))
             sorunlar.Add(("Öğrenci adres", "Belgedeki adres sistemdeki kayıtla uyuşmuyor."));
 
-        // doğrulayıcılara verilecek bilgiler (öğrenci bloğu)
+        // ---- doğrulayıcılara verilecek bilgiler (öğrenci bloğu) ----
         var ctx = new ValidationContext
         {
             TcKimlikNo = model.TcKimlikNo ?? "",
@@ -115,7 +124,7 @@ public class StudentController : Controller
                 sorunlar.Add((alan, sonuc.Message!));
         }
 
-        // staj yeri ve işveren için ayrı bilgi paketleri, aynı doğrulayıcılar çalışıyor
+        // ---- staj yeri ve işveren için ayrı bilgi paketleri, aynı doğrulayıcılar çalışıyor ----
         var ctxIsyeri = new ValidationContext
         {
             Telefon = model.IsyeriTelefon ?? "",
@@ -158,7 +167,7 @@ public class StudentController : Controller
         else if (model.StajBitis < model.StajBaslangic)
             sorunlar.Add(("Staj tarihleri", "Bitiş tarihi başlangıç tarihinden önce olamaz."));
 
-        // dosyayı kaydediyoruz, adı rastgele olsun ki kimse tahmin edemesin
+        // ---- dosyayı kaydediyoruz, adı rastgele olsun ki kimse tahmin edemesin ----
         var klasor = Path.Combine(_env.ContentRootPath, "Uploads");
         Directory.CreateDirectory(klasor);
         var kayitAdi = Guid.NewGuid() + uzanti;
@@ -167,6 +176,7 @@ public class StudentController : Controller
             model.Dosya.CopyTo(akim);
         }
 
+        // ---- belge nesnesi ----
         var belge = new InternshipDocument
         {
             StudentId = ogrenci.Id,
@@ -224,7 +234,7 @@ public class StudentController : Controller
         // sorun varsa Hatalı/Eksik, yoksa Onaylandı (Tamamlandı'ya geçiş admin tarafında)
         belge.ChangeStatus(sorunlar.Count == 0 ? DocumentStatus.Onaylandi : DocumentStatus.HataliEksik);
 
-        // rapor ve içindeki hatalar
+        // ---- rapor ve içindeki hatalar ----
         var rapor = new ValidationReport { Document = belge };
         foreach (var (alan, mesaj) in sorunlar)
             rapor.Issues.Add(new ValidationIssue { FieldName = alan, Message = mesaj });
@@ -236,7 +246,62 @@ public class StudentController : Controller
         return RedirectToAction("Rapor", new { id = belge.Id });
     }
 
-    // belgenin kontrol raporunu gösteriyor, öğrenci sadece kendi belgesini görebilir
+    // =====================================================
+    // 3) GOOGLE FORM ADRESİNİ KAYDETME (doküman 4.6)
+    // =====================================================
+    [HttpPost]
+    public async Task<IActionResult> FormUrlKaydet(int id, string? url)
+    {
+        var ogrenci = _db.Students.FirstOrDefault(s => s.Email == User.Identity!.Name);
+        if (ogrenci == null)
+            return Forbid();
+
+        // öğrenci sadece kendi belgesine adres girebilir
+        var belge = _db.Documents.FirstOrDefault(d => d.Id == id && d.StudentId == ogrenci.Id);
+        if (belge == null)
+            return NotFound();
+
+        // tamamlanan belge güncellenemez (doküman bölüm 5)
+        if (belge.Status == DocumentStatus.Tamamlandi)
+        {
+            TempData["Popup"] = "Tamamlanan belge güncellenemez.";
+            return RedirectToAction("Rapor", new { id });
+        }
+
+        // önce biçim kontrolü
+        var sonuc = new GoogleFormUrlValidator().Validate(new ValidationContext { GoogleFormUrl = url ?? "" });
+        if (!sonuc.IsValid)
+        {
+            TempData["Popup"] = sonuc.Message;
+            return RedirectToAction("Rapor", new { id });
+        }
+
+        // sonra adres gerçekten açılıyor mu
+        try
+        {
+            var yanit = await _http.GetAsync(url!.Trim());
+            if (!yanit.IsSuccessStatusCode)
+            {
+                TempData["Popup"] = $"Form adresi açılamadı (durum kodu {(int)yanit.StatusCode}). Bağlantıyı kontrol edin.";
+                return RedirectToAction("Rapor", new { id });
+            }
+        }
+        catch (Exception)
+        {
+            TempData["Popup"] = "Form adresine ulaşılamadı. Bağlantıyı ya da internet bağlantınızı kontrol edin.";
+            return RedirectToAction("Rapor", new { id });
+        }
+
+        belge.GoogleFormUrl = url!.Trim();
+        _db.SaveChanges();
+
+        TempData["Mesaj"] = "Google Form adresi kaydedildi.";
+        return RedirectToAction("Rapor", new { id });
+    }
+
+    // =====================================================
+    // 4) RAPOR SAYFASI, öğrenci sadece kendi belgesini görebilir
+    // =====================================================
     public IActionResult Rapor(int id)
     {
         var ogrenci = _db.Students.FirstOrDefault(s => s.Email == User.Identity!.Name);
@@ -256,7 +321,9 @@ public class StudentController : Controller
         return View(rapor);
     }
 
-    // iki metni büyük küçük harf ve Türkçe karaktere dikkat ederek karşılaştırıyor
+    // =====================================================
+    // YARDIMCI: iki metni büyük küçük harf ve Türkçe karaktere dikkat ederek karşılaştırıyor
+    // =====================================================
     private static bool Farkli(string? a, string? b)
     {
         return string.Compare((a ?? "").Trim(), (b ?? "").Trim(),
