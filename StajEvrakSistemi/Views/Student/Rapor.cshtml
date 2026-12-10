@@ -3,6 +3,11 @@
 <h2>Kontrol Raporu</h2>
 <p>Belge durumu: <b>@Model.Document!.Status</b></p>
 
+@if (TempData["Mesaj"] != null)
+{
+    <div class="alert alert-info">@TempData["Mesaj"]</div>
+}
+
 @if (Model.Issues.Count == 0)
 {
     <div class="alert alert-success">Tüm kontroller başarıyla geçti.</div>
@@ -24,4 +29,34 @@ else
 @* ortak özet parçası: üç blok ve EK-18 uyarısı *@
 @await Html.PartialAsync("_BelgeOzeti", Model.Document!)
 
+<h4 class="mt-4">Staj evrağı teslim Google Form adresi</h4>
+
+@if (!string.IsNullOrWhiteSpace(Model.Document!.GoogleFormUrl))
+{
+    <p>Kayıtlı adres: <a href="@Model.Document.GoogleFormUrl" target="_blank">@Model.Document.GoogleFormUrl</a></p>
+}
+
+@* tamamlanan belgede adres değiştirilemez *@
+@if (Model.Document.Status != StajEvrakSistemi.Models.Entities.DocumentStatus.Tamamlandi)
+{
+    <form asp-action="FormUrlKaydet" asp-route-id="@Model.DocumentId" method="post" class="row g-2">
+        <div class="col-md-8">
+            <input name="url" class="form-control" placeholder="https://docs.google.com/forms/..." />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary">Kaydet</button>
+        </div>
+    </form>
+}
+
 <a asp-action="EvrakYukle" class="btn btn-primary mt-3">Yeniden yükle</a>
+
+@* geçersiz adreste pop-up uyarısı çıkıyor *@
+@section Scripts {
+    @if (TempData["Popup"] != null)
+    {
+        <script>
+            alert(@Json.Serialize(TempData["Popup"]));
+        </script>
+    }
+}

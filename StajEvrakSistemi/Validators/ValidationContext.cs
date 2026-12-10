@@ -17,4 +17,5 @@ public class ValidationContext
     public DateTime TeslimTarihi { get; set; } = DateTime.Today;
     public List<DayOfWeek> HaftalikGunler { get; set; } = new();
     public int BelgedekiGunSayisi { get; set; }
+    public string GoogleFormUrl { get; set; } = "";
 }

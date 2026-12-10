@@ -93,6 +93,9 @@ namespace StajEvrakSistemi.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GoogleFormUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("HaftalikGunler")
                         .IsRequired()
                         .HasColumnType("TEXT");
