@@ -2,6 +2,13 @@
 
 <h2>Başvurular</h2>
 
+<p>
+    @foreach (var s in (Dictionary<string, int>)ViewBag.Sayilar)
+    {
+        <span class="badge bg-secondary me-2">@s.Key: @s.Value</span>
+    }
+</p>
+
 @if (TempData["Mesaj"] != null)
 {
     <div class="alert alert-info">@TempData["Mesaj"]</div>
@@ -21,6 +28,8 @@
     <div class="col-auto">
         <input name="ara" value="@ViewBag.Ara" class="form-control" placeholder="Ad soyad veya TC" />
     </div>
+    <input name="bolum" value="@Context.Request.Query["bolum"]" class="form-control" placeholder="Bölüm" />
+    <input name="yil" value="@Context.Request.Query["yil"]" class="form-control" placeholder="Öğretim yılı" />
     <div class="col-auto">
         <button type="submit" class="btn btn-primary">Filtrele</button>
     </div>
