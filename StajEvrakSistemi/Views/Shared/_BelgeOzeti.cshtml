@@ -1,0 +1,63 @@
+﻿@model StajEvrakSistemi.Models.Entities.InternshipDocument
+
+@* ücret alınıyorsa Ek-16'daki EK-18 uyarısını gösteriyoruz *@
+@if (Model.UcretAliyor)
+{
+    <div class="alert alert-warning">
+        Staj için ücret alınıyor, bu durumda EK-18 belgesinin de doldurulması gerekir.
+    </div>
+}
+
+<h4 class="mt-4">Belge özeti</h4>
+<div class="row">
+
+    @* sol sütun: öğrenci bloğu *@
+    <div class="col-md-4">
+        <h6>Öğrenci</h6>
+        <ul class="list-unstyled">
+            <li>Ad soyad: @Model.OgrenciAdSoyad</li>
+            <li>TC / uyruk: @Model.TcKimlikNo / @Model.Uyruk</li>
+            <li>Doğum tarihi: @(Model.DogumTarihi?.ToString("dd.MM.yyyy"))</li>
+            <li>Öğrenci no: @Model.OgrenciNo</li>
+            <li>Bölüm: @Model.Bolum</li>
+            <li>Önceki staj günü: @Model.OncekiStajGunSayisi</li>
+            <li>Sağlık yardımı: @Model.SaglikYardimiStatusu</li>
+            <li>Öğretim yılı: @Model.OgretimYili</li>
+            <li>E-posta: @Model.Eposta</li>
+            <li>Telefon: @Model.Telefon</li>
+            <li>Adres: @Model.Adres</li>
+        </ul>
+    </div>
+
+    @* orta sütun: staj yeri bloğu *@
+    <div class="col-md-4">
+        <h6>Staj yeri</h6>
+        <ul class="list-unstyled">
+            <li>Adı: @Model.IsyeriAdi</li>
+            <li>Hizmet alanı: @Model.HizmetAlani</li>
+            <li>Telefon: @Model.IsyeriTelefon</li>
+            <li>Faks: @(string.IsNullOrWhiteSpace(Model.IsyeriFaks) ? "-" : Model.IsyeriFaks)</li>
+            <li>E-posta: @Model.IsyeriEposta</li>
+            <li>Web: @Model.IsyeriWeb</li>
+            <li>Adres: @Model.IsyeriAdres</li>
+            <li>Yurtdışı: @(Model.Yurtdisi ? "Evet" : "Hayır")</li>
+            <li>Ücret alıyor: @(Model.UcretAliyor ? "Evet" : "Hayır")</li>
+            <li>Staj tarihleri: @(Model.StajBaslangic?.ToString("dd.MM.yyyy")) - @(Model.StajBitis?.ToString("dd.MM.yyyy"))</li>
+            <li>Gün sayısı: belgede @Model.BelgedekiGunSayisi, hesaplanan @Model.HesaplananGunSayisi</li>
+            <li>Çalışan sayısı: @Model.CalisanSayisi</li>
+            <li>Mühendis sayısı: @Model.MuhendisSayisi</li>
+            <li>Mühendis bölümü: @Model.MuhendisBolumu</li>
+        </ul>
+    </div>
+
+    @* sağ sütun: işveren bloğu *@
+    <div class="col-md-4">
+        <h6>İşveren / yetkili</h6>
+        <ul class="list-unstyled">
+            <li>Ad soyad: @Model.IsverenAdSoyad</li>
+            <li>Görev: @Model.IsverenGorev</li>
+            <li>E-posta: @Model.IsverenEposta</li>
+            <li>Telefon: @Model.IsverenTelefon</li>
+        </ul>
+    </div>
+</div>

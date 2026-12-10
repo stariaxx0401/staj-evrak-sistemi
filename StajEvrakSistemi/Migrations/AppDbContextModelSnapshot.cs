@@ -68,7 +68,17 @@ namespace StajEvrakSistemi.Migrations
                     b.Property<int>("BelgedekiGunSayisi")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Bolum")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CalisanSayisi")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DogumTarihi")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Eposta")
@@ -90,6 +100,49 @@ namespace StajEvrakSistemi.Migrations
                     b.Property<int>("HesaplananGunSayisi")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("HizmetAlani")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsverenAdSoyad")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsverenEposta")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsverenGorev")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsverenTelefon")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsyeriAdi")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsyeriAdres")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsyeriEposta")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsyeriFaks")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsyeriTelefon")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IsyeriWeb")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MuhendisBolumu")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -101,7 +154,18 @@ namespace StajEvrakSistemi.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OgrenciNo")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("OgretimYili")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("OncekiStajGunSayisi")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SaglikYardimiStatusu")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -125,12 +189,18 @@ namespace StajEvrakSistemi.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("UcretAliyor")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Uyruk")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("Yurtdisi")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

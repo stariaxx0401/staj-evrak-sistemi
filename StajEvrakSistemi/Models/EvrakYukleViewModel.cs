@@ -22,4 +22,29 @@ public class EvrakYukleViewModel
     public string? MuhendisBolumu { get; set; }
     public List<DayOfWeek> HaftalikGunler { get; set; } = new();
     public int? BelgedekiGunSayisi { get; set; }
+
+    // öğrenci bloğu
+    public DateTime? DogumTarihi { get; set; }
+    public string? OgrenciNo { get; set; }
+    public string? Bolum { get; set; }
+    public int? OncekiStajGunSayisi { get; set; }
+    public string? SaglikYardimiStatusu { get; set; }
+
+    // staj yeri bloğu
+    public string? IsyeriAdi { get; set; }
+    public string? HizmetAlani { get; set; }
+    public string? IsyeriTelefon { get; set; }
+    public string? IsyeriFaks { get; set; }
+    public string? IsyeriEposta { get; set; }
+    public string? IsyeriWeb { get; set; }
+    public string? IsyeriAdres { get; set; }
+    public bool Yurtdisi { get; set; }
+    public int? CalisanSayisi { get; set; }
+    public bool UcretAliyor { get; set; }
+
+    // işveren bloğu
+    public string? IsverenAdSoyad { get; set; }
+    public string? IsverenGorev { get; set; }
+    public string? IsverenEposta { get; set; }
+    public string? IsverenTelefon { get; set; }
 }

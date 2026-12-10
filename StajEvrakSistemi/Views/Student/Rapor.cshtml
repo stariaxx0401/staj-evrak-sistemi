@@ -21,4 +21,7 @@ else
     </table>
 }
 
-<a asp-action="EvrakYukle" class="btn btn-primary">Yeniden yükle</a>
+@* ortak özet parçası: üç blok ve EK-18 uyarısı *@
+@await Html.PartialAsync("_BelgeOzeti", Model.Document!)
+
+<a asp-action="EvrakYukle" class="btn btn-primary mt-3">Yeniden yükle</a>
