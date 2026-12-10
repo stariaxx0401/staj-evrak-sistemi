@@ -138,18 +138,29 @@ public class AdminController : Controller
     }
 
     // tüm başvurular (Tamamlandı olanlar ayrı sekmede), isteğe bağlı durum ve arama filtresi
-    public IActionResult Basvurular(string? durum, string? ara)
+    public IActionResult Basvurular(string? durum, string? ara, string? bolum, string? yil)
     {
+        // her durumda kaç belge var (tamamlananlar dahil)
+        ViewBag.Sayilar = _db.Documents
+            .GroupBy(d => d.Status)
+            .Select(g => new { g.Key, Adet = g.Count() })
+            .ToDictionary(x => x.Key.ToString(), x => x.Adet);
+
         var sorgu = _db.Documents.Include(d => d.Student)
             .Where(d => d.Status != DocumentStatus.Tamamlandi);
 
-        if (!string.IsNullOrWhiteSpace(durum) && Enum.TryParse<DocumentStatus>(durum, out var secilen))
+        if (Enum.TryParse<DocumentStatus>(durum, out var secilen))
             sorgu = sorgu.Where(d => d.Status == secilen);
 
         if (!string.IsNullOrWhiteSpace(ara))
             sorgu = sorgu.Where(d => d.OgrenciAdSoyad.Contains(ara) || d.TcKimlikNo.Contains(ara));
 
-        ViewBag.Ara = ara;
+        if (!string.IsNullOrWhiteSpace(bolum))
+            sorgu = sorgu.Where(d => d.Bolum.Contains(bolum));
+
+        if (!string.IsNullOrWhiteSpace(yil))
+            sorgu = sorgu.Where(d => d.OgretimYili.Contains(yil));
+
         return View(sorgu.OrderByDescending(d => d.UploadedAt).ToList());
     }
 
