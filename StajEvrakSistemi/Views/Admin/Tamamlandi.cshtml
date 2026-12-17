@@ -16,11 +16,11 @@
         {
             <tr>
                 <td>@b.OgrenciAdSoyad</td>
-                <td>@(b.CompletedAt?.ToString("dd.MM.yyyy HH:mm"))</td>
+                <td>@(b.CompletedAt.HasValue ? TurkiyeSaati.Yerel(b.CompletedAt.Value).ToString("dd.MM.yyyy HH:mm") : "")</td>
                 <td>
                     @if (b.GoogleFormSubmittedAt.HasValue)
                     {
-                        <span class="text-success">Gönderildi (@b.GoogleFormSubmittedAt.Value.ToString("dd.MM.yyyy HH:mm"))</span>
+                        <span class="text-success">Gönderildi (@TurkiyeSaati.Yerel(b.GoogleFormSubmittedAt.Value).ToString("dd.MM.yyyy HH:mm"))</span>
                     }
                     else
                     {

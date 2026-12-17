@@ -159,7 +159,7 @@ public class StudentController : Controller
             OgretimYili = model.OgretimYili ?? "",
             StajBaslangic = model.StajBaslangic,
             StajBitis = model.StajBitis,
-            TeslimTarihi = DateTime.Today,
+            TeslimTarihi = TurkiyeSaati.Bugun,
             HaftalikGunler = model.HaftalikGunler ?? new List<DayOfWeek>(),
             BelgedekiGunSayisi = model.BelgedekiGunSayisi ?? 0
         };

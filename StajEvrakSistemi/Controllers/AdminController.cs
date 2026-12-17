@@ -284,7 +284,7 @@ public class AdminController : Controller
         var dosya = Ek17Uretici.Uret(belgeler, sablon);
         return File(dosya,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            $"Ek17_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
+            $"Ek17_{TurkiyeSaati.Simdi:yyyyMMdd_HHmm}.xlsx");
     }
 
 }
