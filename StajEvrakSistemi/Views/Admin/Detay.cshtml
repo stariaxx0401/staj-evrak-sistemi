@@ -1,7 +1,10 @@
 ﻿@model StajEvrakSistemi.Models.Entities.ValidationReport
 
-<h2>Belge Raporu</h2>
-<p>Öğrenci: <b>@Model.Document!.OgrenciAdSoyad</b> | Durum: <b>@Model.Document.Status</b></p>
+<div class="page-heading">
+    <div class="eyebrow">Yönetici alanı · Başvuru inceleme</div>
+    <h1 class="h2">Belge raporu</h1>
+    <p>Öğrenci: <strong>@Model.Document!.OgrenciAdSoyad</strong> · Durum: <span class="badge bg-light text-dark border">@Model.Document.Status</span></p>
+</div>
 
 @if (Model.Issues.Count == 0)
 {
@@ -9,7 +12,8 @@
 }
 else
 {
-    <table class="table table-bordered">
+    <div class="table-card">
+    <table class="table">
         <thead><tr><th>Alan</th><th>Sorun</th></tr></thead>
         <tbody>
             @foreach (var s in Model.Issues)
@@ -18,6 +22,7 @@ else
             }
         </tbody>
     </table>
+    </div>
 }
 
 @* öğrenci sayfasındaki özetin aynısı *@

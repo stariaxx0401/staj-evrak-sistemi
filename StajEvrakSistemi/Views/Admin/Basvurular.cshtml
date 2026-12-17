@@ -1,13 +1,17 @@
 ﻿@model List<StajEvrakSistemi.Models.Entities.InternshipDocument>
 
-<h2>Başvurular</h2>
+<div class="page-heading">
+    <div class="eyebrow">Yönetici alanı</div>
+    <h1 class="h2">Başvurular</h1>
+    <p>Duruma ve öğrenci bilgilerine göre arayın; raporları inceleyip uygun başvuruları tamamlayın.</p>
+</div>
 
-<p>
+<div class="d-flex flex-wrap gap-2 mb-3">
     @foreach (var s in (Dictionary<string, int>)ViewBag.Sayilar)
     {
-        <span class="badge bg-secondary me-2">@s.Key: @s.Value</span>
+        <span class="badge bg-light text-dark border">@s.Key <span class="text-secondary">@s.Value</span></span>
     }
-</p>
+</div>
 
 @if (TempData["Mesaj"] != null)
 {
@@ -15,8 +19,9 @@
 }
 
 @* durum ve ad/TC aramasına göre filtreleme *@
-<form method="get" class="row g-2 mb-3">
-    <div class="col-auto">
+<form method="get" class="filter-panel row g-2 align-items-end">
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label" for="durum">Başvuru durumu</label>
         <select name="durum" class="form-select">
             <option value="">Tüm durumlar</option>
             <option value="Yuklendi">Yüklendi</option>
@@ -25,19 +30,27 @@
             <option value="Onaylandi">Onaylandı</option>
         </select>
     </div>
-    <div class="col-auto">
+    <div class="col-12 col-sm-6 col-lg-3">
+        <label class="form-label" for="ara">Öğrenci ara</label>
         <input name="ara" value="@ViewBag.Ara" class="form-control" placeholder="Ad soyad veya TC" />
     </div>
-    <input name="bolum" value="@Context.Request.Query["bolum"]" class="form-control" placeholder="Bölüm" />
-    <input name="yil" value="@Context.Request.Query["yil"]" class="form-control" placeholder="Öğretim yılı" />
-    <div class="col-auto">
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label" for="bolum">Bölüm</label>
+        <input name="bolum" value="@Context.Request.Query["bolum"]" class="form-control" placeholder="Bölüm adı" />
+    </div>
+    <div class="col-12 col-sm-6 col-lg-2">
+        <label class="form-label" for="yil">Öğretim yılı</label>
+        <input name="yil" value="@Context.Request.Query["yil"]" class="form-control" placeholder="2026-2027" />
+    </div>
+    <div class="col-12 col-lg-3 d-flex flex-wrap gap-2">
         <button type="submit" class="btn btn-primary">Filtrele</button>
         @* Ek-17: onaylanan ve tamamlanan belgeler, bölüm ve öğretim yılı kutuları doluysa onlara göre *@
         <button type="submit" formaction="@Url.Action("Ek17Indir")" class="btn btn-outline-success">Ek-17 indir</button>
     </div>
 </form>
 
-<table class="table table-bordered">
+<div class="table-card">
+<table class="table">
     <thead>
         <tr><th>Öğrenci</th><th>Yüklenme</th><th>Durum</th><th></th></tr>
     </thead>
@@ -63,3 +76,4 @@
         }
     </tbody>
 </table>
+</div>

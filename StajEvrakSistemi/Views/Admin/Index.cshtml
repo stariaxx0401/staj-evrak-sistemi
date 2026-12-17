@@ -1,6 +1,27 @@
-﻿@* admin ana sayfası, iki alt sayfaya bağlantı var *@
-<h2>Admin Paneli</h2>
+﻿@{
+    ViewData["Title"] = "Yönetim paneli";
+}
 
-<a asp-action="VeriSeti" class="btn btn-outline-primary me-2">Veri Seti Yükle</a>
-<a asp-action="Tamamlandi" class="btn btn-outline-success">Tamamlananlar</a>
-<a asp-action="Basvurular" class="btn btn-outline-secondary me-2">Başvurular</a> 
+<div class="page-heading">
+    <div class="eyebrow">Yönetici alanı</div>
+    <h1 class="h2">Yönetim paneli</h1>
+    <p>Başvuruları inceleyin, öğrenci verilerini yönetin ve tamamlanan işlemlere ulaşın.</p>
+</div>
+
+<section class="dashboard-grid" aria-label="Yönetim işlemleri">
+    <a asp-action="Basvurular" class="dashboard-card">
+        <span class="dashboard-icon">01</span>
+        <h3>Başvurular</h3>
+        <p>Başvuruları filtreleyin, raporları inceleyin ve uygun belgeleri tamamlayın.</p>
+    </a>
+    <a asp-action="Tamamlandi" class="dashboard-card">
+        <span class="dashboard-icon">02</span>
+        <h3>Tamamlananlar</h3>
+        <p>Tamamlanan başvuruları ve Google Form gönderim durumlarını görüntüleyin.</p>
+    </a>
+    <a asp-action="VeriSeti" class="dashboard-card">
+        <span class="dashboard-icon">03</span>
+        <h3>Veri seti yükle</h3>
+        <p>Öğrenci kayıtlarını CSV dosyasından içe aktarın.</p>
+    </a>
+</section>

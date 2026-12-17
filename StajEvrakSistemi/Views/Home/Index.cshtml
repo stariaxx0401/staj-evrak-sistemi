@@ -1,8 +1,30 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Staj evraklarınızı kolayca yönetin";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero">
+    <div class="hero-content">
+        <div class="eyebrow">Kocaeli Üniversitesi · Staj işlemleri</div>
+        <h1>Staj evraklarınız, tek bir yerde.</h1>
+        <p>Ek-16 başvurunuzu yükleyin, gerekli kontrolleri takip edin ve sürecin hangi aşamada olduğunu kolayca görün.</p>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-light mt-2">Sisteme giriş yap <span aria-hidden="true">→</span></a>
+    </div>
+</section>
+
+<section class="feature-grid" aria-label="Sistemin özellikleri">
+    <article class="feature-card">
+        <div class="dashboard-icon">01</div>
+        <h3>Kolay belge teslimi</h3>
+        <p>Ek-16 belgenizi desteklenen dosya türlerinden biriyle yükleyin.</p>
+    </article>
+    <article class="feature-card">
+        <div class="dashboard-icon">02</div>
+        <h3>Kontrol sürecini izleyin</h3>
+        <p>Başvurunuzun durumunu ve kontrol raporundaki eksikleri görüntüleyin.</p>
+    </article>
+    <article class="feature-card">
+        <div class="dashboard-icon">03</div>
+        <h3>Yönetilebilir başvurular</h3>
+        <p>Yetkili yöneticiler başvuruları inceleyip süreç adımlarını tamamlayabilir.</p>
+    </article>
+</section>

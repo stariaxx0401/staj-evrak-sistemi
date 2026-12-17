@@ -1,7 +1,10 @@
 ﻿@model StajEvrakSistemi.Models.Entities.ValidationReport
 
-<h2>Kontrol Raporu</h2>
-<p>Belge durumu: <b>@Model.Document!.Status</b></p>
+<div class="page-heading">
+    <div class="eyebrow">Başvuru sonucu</div>
+    <h1 class="h2">Kontrol raporu</h1>
+    <p>Belge durumu: <span class="badge bg-light text-dark border">@Model.Document!.Status</span></p>
+</div>
 
 @if (TempData["Mesaj"] != null)
 {
@@ -15,7 +18,8 @@
 else
 {
     <div class="alert alert-danger">@Model.Issues.Count sorun bulundu. Düzeltip belgeyi yeniden yükleyin.</div>
-    <table class="table table-bordered">
+    <div class="table-card">
+    <table class="table">
         <thead><tr><th>Alan</th><th>Sorun</th></tr></thead>
         <tbody>
             @foreach (var sorun in Model.Issues)
@@ -24,12 +28,14 @@ else
             }
         </tbody>
     </table>
+    </div>
 }
 
 @* ortak özet parçası: üç blok ve EK-18 uyarısı *@
 @await Html.PartialAsync("_BelgeOzeti", Model.Document!)
 
-<h4 class="mt-4">Staj evrağı teslim Google Form adresi</h4>
+<section class="report-card mt-4">
+<h2 class="h5">Google Form adresi</h2>
 
 @if (!string.IsNullOrWhiteSpace(Model.Document!.GoogleFormUrl))
 {
@@ -39,8 +45,9 @@ else
 @* tamamlanan belgede adres değiştirilemez *@
 @if (Model.Document.Status != StajEvrakSistemi.Models.Entities.DocumentStatus.Tamamlandi)
 {
-    <form asp-action="FormUrlKaydet" asp-route-id="@Model.DocumentId" method="post" class="row g-2">
+    <form asp-action="FormUrlKaydet" asp-route-id="@Model.DocumentId" method="post" class="row g-2 align-items-end">
         <div class="col-md-8">
+            <label class="form-label" for="url">Staj evrağı teslim formu</label>
             <input name="url" class="form-control" placeholder="https://docs.google.com/forms/..." />
         </div>
         <div class="col-auto">
@@ -48,6 +55,7 @@ else
         </div>
     </form>
 }
+</section>
 
 <a asp-action="EvrakYukle" class="btn btn-primary mt-3">Yeniden yükle</a>
 

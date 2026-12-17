@@ -1,13 +1,18 @@
 ﻿@model List<StajEvrakSistemi.Models.Entities.InternshipDocument>
 
-<h2>Tamamlanan Başvurular</h2>
+<div class="page-heading">
+    <div class="eyebrow">Yönetici alanı</div>
+    <h1 class="h2">Tamamlanan başvurular</h1>
+    <p>Google Form gönderim durumunu takip edin; bekleyen gönderimleri buradan yeniden deneyin.</p>
+</div>
 
 @if (TempData["Mesaj"] != null)
 {
     <div class="alert alert-info">@TempData["Mesaj"]</div>
 }
 
-<table class="table table-bordered">
+<div class="table-card">
+<table class="table">
     <thead>
         <tr><th>Öğrenci</th><th>Tamamlanma</th><th>Google Form</th><th></th></tr>
     </thead>
@@ -40,3 +45,4 @@
         }
     </tbody>
 </table>
+</div>
