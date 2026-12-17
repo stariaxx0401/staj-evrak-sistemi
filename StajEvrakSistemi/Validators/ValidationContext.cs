@@ -1,4 +1,6 @@
-﻿namespace StajEvrakSistemi.Validators;
+﻿using StajEvrakSistemi.Services;
+
+namespace StajEvrakSistemi.Validators;
 
 // doğrulayıcılara verilecek bilgileri taşıyor
 // yeni kontroller eklendikçe buraya alan eklenecek
@@ -14,7 +16,7 @@ public class ValidationContext
     public string OgretimYili { get; set; } = "";
     public DateTime? StajBaslangic { get; set; }
     public DateTime? StajBitis { get; set; }
-    public DateTime TeslimTarihi { get; set; } = DateTime.Today;
+    public DateTime TeslimTarihi { get; set; } = TurkiyeSaati.Bugun;
     public List<DayOfWeek> HaftalikGunler { get; set; } = new();
     public int BelgedekiGunSayisi { get; set; }
     public string GoogleFormUrl { get; set; } = "";

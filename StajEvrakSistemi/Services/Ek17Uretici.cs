@@ -79,7 +79,7 @@ public static class Ek17Uretici
         ws.Cell("B2").Value = $"KOCAELİ ÜNİVERSİTESİ {bolumBuyuk} MÜHENDİSLİĞİ BÖLÜMÜ";
         ws.Cell("B3").Value = $"{donem.ToUpper(Tr)}   EĞİTİM ÖĞRETİM DÖNEMİ STAJ BAŞVURU LİSTESİ";
 
-        ws.Cell("C27").Value = "Tarih : " + DateTime.Today.ToString("dd.MM.yyyy");
+        ws.Cell("C27").Value = "Tarih : " + TurkiyeSaati.Bugun.ToString("dd.MM.yyyy");
     }
 
     private static void SatirDoldur(IXLWorksheet ws, int satir, InternshipDocument b)
