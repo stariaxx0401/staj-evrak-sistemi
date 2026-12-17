@@ -7,25 +7,24 @@ namespace StajEvrakSistemi.Services;
 
 public sealed class GoogleFormServisi
 {
-    private static readonly IReadOnlyDictionary<string, string> BeklenenGirisler =
-        new Dictionary<string, string>
-        {
-            ["Adı"] = "234788208",
-            ["T.C. Kimlik Numarası"] = "337068991",
-            ["Öğrenci Numarası"] = "1516875832",
-            ["Öğrenci E-posta Adresi"] = "523971480",
-            ["Öğrenci Telefonu"] = "45003180",
-            ["İkametgâh Adresi"] = "2105459398",
-            ["İşletme Adı ve Adresi"] = "1881658570",
-            ["Soyadı"] = "435440696",
-            ["Doğum Tarihi (YYYY-AA-GG)"] = "1100124714",
-            ["Sağlık Yardım Statüsü (1-6)"] = "437699880",
-            ["Staj Bitiş Tarihi (YYYY-AA-GG)"] = "860844193",
-            ["Staj Gün Sayısı"] = "1019949109",
-            ["Devam Etmediği Günler"] = "314286119",
-            ["Yurtdışı Stajı (E/H)"] = "540575269",
-            ["Staj Başlangıç Tarihi (YYYY-AA-GG)"] = "1765220"
-        };
+    private static readonly string[] BeklenenAlanlar =
+    {
+        "Adı",
+        "T.C. Kimlik Numarası",
+        "Öğrenci Numarası",
+        "Öğrenci E-posta Adresi",
+        "Öğrenci Telefonu",
+        "İkametgâh Adresi",
+        "İşletme Adı ve Adresi",
+        "Soyadı",
+        "Doğum Tarihi (YYYY-AA-GG)",
+        "Sağlık Yardım Statüsü (1-6)",
+        "Staj Bitiş Tarihi (YYYY-AA-GG)",
+        "Staj Gün Sayısı",
+        "Devam Etmediği Günler",
+        "Yurtdışı Stajı (E/H)",
+        "Staj Başlangıç Tarihi (YYYY-AA-GG)"
+    };
 
     private static readonly Regex SoruBloguDeseni = new(
         "<div\\b[^>]*jsmodel=\"CP1oW\"[^>]*data-params=\"(?<params>[^\"]+)\"",
@@ -40,15 +39,18 @@ public sealed class GoogleFormServisi
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline);
 
     private readonly HttpClient _http;
+    private readonly IHttpClientFactory _httpIstemcisiUretici;
     private readonly ILogger<GoogleFormServisi> _logger;
     private readonly string? _formGoruntulemeAdresi;
 
     public GoogleFormServisi(
         HttpClient http,
+        IHttpClientFactory httpIstemcisiUretici,
         IConfiguration configuration,
         ILogger<GoogleFormServisi> logger)
     {
         _http = http;
+        _httpIstemcisiUretici = httpIstemcisiUretici;
         _logger = logger;
         _formGoruntulemeAdresi = configuration["GoogleForm:ViewUrl"];
     }
@@ -57,31 +59,28 @@ public sealed class GoogleFormServisi
         InternshipDocument belge,
         CancellationToken cancellationToken = default)
     {
-        if (!Uri.TryCreate(_formGoruntulemeAdresi, UriKind.Absolute, out var formAdresi) ||
-            formAdresi.Scheme != Uri.UriSchemeHttps ||
-            formAdresi.Host != "docs.google.com" ||
-            !formAdresi.AbsolutePath.StartsWith("/forms/d/e/", StringComparison.Ordinal) ||
-            !formAdresi.AbsolutePath.EndsWith("/viewform", StringComparison.Ordinal))
+        var kullanilacakAdres = string.IsNullOrWhiteSpace(belge.GoogleFormUrl)
+            ? _formGoruntulemeAdresi
+            : belge.GoogleFormUrl;
+
+        if (!Uri.TryCreate(kullanilacakAdres, UriKind.Absolute, out var formAdresi) ||
+            !FormGoruntulemeAdresiGecerliMi(formAdresi, kisaAdresOlabilir: true))
         {
             return GoogleFormGonderimSonucu.Basarisiz("Google Form adresi geçerli değil.");
         }
 
         try
         {
-            using var formYaniti = await _http.GetAsync(formAdresi, cancellationToken);
-            if (!formYaniti.IsSuccessStatusCode)
-            {
-                return GoogleFormGonderimSonucu.Basarisiz(
-                    $"Google Form sayfası açılamadı (HTTP {(int)formYaniti.StatusCode}).");
-            }
+            var (sonAdres, sayfaIcerigi, hata) = await FormSayfasiniGetirAsync(formAdresi, cancellationToken);
+            if (hata != null)
+                return GoogleFormGonderimSonucu.Basarisiz(hata);
 
-            var sayfaIcerigi = await formYaniti.Content.ReadAsStringAsync(cancellationToken);
-            var formBilgisi = FormuCoz(sayfaIcerigi);
+            var formBilgisi = FormuCoz(sayfaIcerigi!, sonAdres!);
             if (!formBilgisi.Basarili)
                 return GoogleFormGonderimSonucu.Basarisiz(formBilgisi.Hata!);
 
             var gonderilecekAlanlar = new List<KeyValuePair<string, string>>(formBilgisi.GizliAlanlar);
-            gonderilecekAlanlar.AddRange(CevaplariOlustur(belge));
+            gonderilecekAlanlar.AddRange(CevaplariOlustur(belge, formBilgisi.AlanKimlikleri!));
 
             using var icerik = new FormUrlEncodedContent(gonderilecekAlanlar);
             using var gonderimYaniti = await _http.PostAsync(
@@ -109,8 +108,72 @@ public sealed class GoogleFormServisi
         }
     }
 
-    private static (bool Basarili, string? Hata, Uri? YanitAdresi, List<KeyValuePair<string, string>> GizliAlanlar)
-        FormuCoz(string sayfaIcerigi)
+    private async Task<(Uri? SonAdres, string? SayfaIcerigi, string? Hata)> FormSayfasiniGetirAsync(
+        Uri formAdresi,
+        CancellationToken cancellationToken)
+    {
+        var mevcutAdres = formAdresi;
+        using var formIstemcisi = _httpIstemcisiUretici.CreateClient("GoogleFormOku");
+        for (var yonlendirmeSayisi = 0; yonlendirmeSayisi <= 5; yonlendirmeSayisi++)
+        {
+            using var yanit = await formIstemcisi.GetAsync(mevcutAdres, cancellationToken);
+            if (!YonlendirmeMi(yanit.StatusCode))
+            {
+                if (!yanit.IsSuccessStatusCode)
+                {
+                    return (null, null,
+                        $"Google Form sayfası açılamadı (HTTP {(int)yanit.StatusCode}).");
+                }
+
+                if (!FormGoruntulemeAdresiGecerliMi(mevcutAdres, kisaAdresOlabilir: false))
+                    return (null, null, "Google Form yönlendirme adresi geçerli değil.");
+
+                return (mevcutAdres,
+                    await yanit.Content.ReadAsStringAsync(cancellationToken),
+                    null);
+            }
+
+            if (yonlendirmeSayisi == 5 || yanit.Headers.Location == null)
+                return (null, null, "Google Form adresi çok fazla yönlendirme yaptı.");
+
+            var yeniAdres = yanit.Headers.Location.IsAbsoluteUri
+                ? yanit.Headers.Location
+                : new Uri(mevcutAdres, yanit.Headers.Location);
+            if (!FormGoruntulemeAdresiGecerliMi(yeniAdres, kisaAdresOlabilir: false))
+                return (null, null, "Google Form güvenli olmayan bir adrese yönlendirdi.");
+
+            mevcutAdres = yeniAdres;
+        }
+
+        return (null, null, "Google Form sayfası açılamadı.");
+    }
+
+    private static bool FormGoruntulemeAdresiGecerliMi(Uri adres, bool kisaAdresOlabilir)
+    {
+        if (adres.Scheme != Uri.UriSchemeHttps)
+            return false;
+
+        if (kisaAdresOlabilir && adres.Host.Equals("forms.gle", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return adres.Host.Equals("docs.google.com", StringComparison.OrdinalIgnoreCase) &&
+               FormKimliginiBul(adres, "viewform") != null;
+    }
+
+    private static bool YonlendirmeMi(HttpStatusCode kod)
+        => kod is HttpStatusCode.MovedPermanently
+            or HttpStatusCode.Redirect
+            or HttpStatusCode.SeeOther
+            or HttpStatusCode.TemporaryRedirect
+            or HttpStatusCode.PermanentRedirect;
+
+    private static (
+        bool Basarili,
+        string? Hata,
+        Uri? YanitAdresi,
+        List<KeyValuePair<string, string>> GizliAlanlar,
+        IReadOnlyDictionary<string, string>? AlanKimlikleri)
+        FormuCoz(string sayfaIcerigi, Uri goruntulemeAdresi)
     {
         var bulunanGirisler = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (Match soruBlogu in SoruBloguDeseni.Matches(sayfaIcerigi))
@@ -121,31 +184,33 @@ public sealed class GoogleFormServisi
                 bulunanGirisler[girisEslesmesi.Groups["label"].Value] = girisEslesmesi.Groups["id"].Value;
         }
 
-        foreach (var beklenenGiris in BeklenenGirisler)
+        foreach (var beklenenAlan in BeklenenAlanlar)
         {
-            if (!bulunanGirisler.TryGetValue(beklenenGiris.Key, out var bulunanKimlik) ||
-                bulunanKimlik != beklenenGiris.Value)
+            if (!bulunanGirisler.ContainsKey(beklenenAlan))
             {
                 return (false,
-                    $"Google Form alanı değişmiş veya bulunamıyor: {beklenenGiris.Key}. Form alan eşlemesini güncelleyin.",
+                    $"Google Form alanı değişmiş veya bulunamıyor: {beklenenAlan}. Form alan eşlemesini kontrol edin.",
                     null,
-                    new());
+                    new(),
+                    null);
             }
         }
 
         var formEslesmesi = FormDeseni.Match(sayfaIcerigi);
         if (!formEslesmesi.Success)
-            return (false, "Google Form gönderim bilgileri okunamadı.", null, new());
+            return (false, "Google Form gönderim bilgileri okunamadı.", null, new(), null);
 
         var gonderimAdresi = NitelikOku(formEslesmesi.Groups["attributes"].Value, "action");
         if (!Uri.TryCreate(gonderimAdresi, UriKind.Absolute, out var yanitAdresi) ||
             yanitAdresi.Scheme != Uri.UriSchemeHttps ||
             yanitAdresi.Host != "docs.google.com" ||
-            !yanitAdresi.AbsolutePath.StartsWith("/forms/d/e/", StringComparison.Ordinal) ||
-            !yanitAdresi.AbsolutePath.EndsWith("/formResponse", StringComparison.Ordinal))
+            FormKimliginiBul(yanitAdresi, "formResponse") == null)
         {
-            return (false, "Google Form gönderim adresi geçerli değil.", null, new());
+            return (false, "Google Form gönderim adresi geçerli değil.", null, new(), null);
         }
+
+        if (!AyniFormMu(goruntulemeAdresi, yanitAdresi))
+            return (false, "Google Form yanıt adresi açılan formla eşleşmiyor.", null, new(), null);
 
         var gizliAlanlar = new List<KeyValuePair<string, string>>();
         foreach (Match alanEslesmesi in Regex.Matches(
@@ -164,9 +229,42 @@ public sealed class GoogleFormServisi
 
         var zorunluAlanlar = new[] { "fvv", "partialResponse", "pageHistory", "fbzx" };
         if (zorunluAlanlar.Any(zorunluAlan => gizliAlanlar.All(alan => alan.Key != zorunluAlan)))
-            return (false, "Google Form oturum bilgileri okunamadı.", null, new());
+            return (false, "Google Form oturum bilgileri okunamadı.", null, new(), null);
 
-        return (true, null, yanitAdresi, gizliAlanlar);
+        return (true, null, yanitAdresi, gizliAlanlar, bulunanGirisler);
+    }
+
+    private static bool AyniFormMu(Uri goruntulemeAdresi, Uri yanitAdresi)
+    {
+        var goruntulemeKimligi = FormKimliginiBul(goruntulemeAdresi, "viewform");
+        var yanitKimligi = FormKimliginiBul(yanitAdresi, "formResponse");
+        return goruntulemeKimligi != null &&
+               string.Equals(goruntulemeKimligi, yanitKimligi, StringComparison.Ordinal);
+    }
+
+    private static string? FormKimliginiBul(Uri adres, string sonBolum)
+    {
+        var bolumler = adres.AbsolutePath.Split('/');
+        if (bolumler.Length == 6 &&
+            bolumler[1] == "forms" &&
+            bolumler[2] == "d" &&
+            bolumler[3] == "e" &&
+            bolumler[4].Length > 0 &&
+            bolumler[5] == sonBolum)
+        {
+            return bolumler[4];
+        }
+
+        if (bolumler.Length == 5 &&
+            bolumler[1] == "forms" &&
+            bolumler[2] == "d" &&
+            bolumler[3].Length > 0 &&
+            bolumler[4] == sonBolum)
+        {
+            return bolumler[3];
+        }
+
+        return null;
     }
 
     private static string? NitelikOku(string nitelikler, string ad)
@@ -178,7 +276,9 @@ public sealed class GoogleFormServisi
         return eslesme.Success ? WebUtility.HtmlDecode(eslesme.Groups[1].Value) : null;
     }
 
-    private static IEnumerable<KeyValuePair<string, string>> CevaplariOlustur(InternshipDocument belge)
+    private static IEnumerable<KeyValuePair<string, string>> CevaplariOlustur(
+        InternshipDocument belge,
+        IReadOnlyDictionary<string, string> alanKimlikleri)
     {
         var (ad, soyad) = AdSoyadiAyir(belge.OgrenciAdSoyad);
         var gunSayisi = belge.HesaplananGunSayisi > 0
@@ -190,39 +290,43 @@ public sealed class GoogleFormServisi
 
         var cevaplar = new List<KeyValuePair<string, string>>
         {
-            Cevap("Adı", ad),
-            Cevap("T.C. Kimlik Numarası", belge.TcKimlikNo),
-            Cevap("Öğrenci Numarası", belge.OgrenciNo),
-            Cevap("Öğrenci E-posta Adresi", belge.Eposta),
-            Cevap("Öğrenci Telefonu", belge.Telefon),
-            Cevap("İkametgâh Adresi", belge.Adres),
-            Cevap("İşletme Adı ve Adresi", isletme),
-            Cevap("Soyadı", soyad),
-            Cevap("Sağlık Yardım Statüsü (1-6)", belge.SaglikYardimiStatusu),
-            Cevap("Staj Gün Sayısı", gunSayisi.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            Cevap("Devam Etmediği Günler", ""),
-            Cevap("Yurtdışı Stajı (E/H)", belge.Yurtdisi ? "Evet" : "Hayır")
+            Cevap(alanKimlikleri, "Adı", ad),
+            Cevap(alanKimlikleri, "T.C. Kimlik Numarası", belge.TcKimlikNo),
+            Cevap(alanKimlikleri, "Öğrenci Numarası", belge.OgrenciNo),
+            Cevap(alanKimlikleri, "Öğrenci E-posta Adresi", belge.Eposta),
+            Cevap(alanKimlikleri, "Öğrenci Telefonu", belge.Telefon),
+            Cevap(alanKimlikleri, "İkametgâh Adresi", belge.Adres),
+            Cevap(alanKimlikleri, "İşletme Adı ve Adresi", isletme),
+            Cevap(alanKimlikleri, "Soyadı", soyad),
+            Cevap(alanKimlikleri, "Sağlık Yardım Statüsü (1-6)", belge.SaglikYardimiStatusu),
+            Cevap(alanKimlikleri, "Staj Gün Sayısı", gunSayisi.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            Cevap(alanKimlikleri, "Devam Etmediği Günler", ""),
+            Cevap(alanKimlikleri, "Yurtdışı Stajı (E/H)", belge.Yurtdisi ? "Evet" : "Hayır")
         };
 
-        TarihEkle(cevaplar, "Doğum Tarihi (YYYY-AA-GG)", belge.DogumTarihi);
-        TarihEkle(cevaplar, "Staj Bitiş Tarihi (YYYY-AA-GG)", belge.StajBitis);
-        TarihEkle(cevaplar, "Staj Başlangıç Tarihi (YYYY-AA-GG)", belge.StajBaslangic);
+        TarihEkle(cevaplar, alanKimlikleri, "Doğum Tarihi (YYYY-AA-GG)", belge.DogumTarihi);
+        TarihEkle(cevaplar, alanKimlikleri, "Staj Bitiş Tarihi (YYYY-AA-GG)", belge.StajBitis);
+        TarihEkle(cevaplar, alanKimlikleri, "Staj Başlangıç Tarihi (YYYY-AA-GG)", belge.StajBaslangic);
 
         return cevaplar;
     }
 
-    private static KeyValuePair<string, string> Cevap(string alan, string? deger)
-        => new($"entry.{BeklenenGirisler[alan]}", deger?.Trim() ?? "");
+    private static KeyValuePair<string, string> Cevap(
+        IReadOnlyDictionary<string, string> alanKimlikleri,
+        string alan,
+        string? deger)
+        => new($"entry.{alanKimlikleri[alan]}", deger?.Trim() ?? "");
 
     private static void TarihEkle(
         ICollection<KeyValuePair<string, string>> cevaplar,
+        IReadOnlyDictionary<string, string> alanKimlikleri,
         string alan,
         DateTime? tarih)
     {
         if (!tarih.HasValue)
             return;
 
-        var onek = $"entry.{BeklenenGirisler[alan]}";
+        var onek = $"entry.{alanKimlikleri[alan]}";
         cevaplar.Add(new($"{onek}_year", tarih.Value.Year.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         cevaplar.Add(new($"{onek}_month", tarih.Value.Month.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         cevaplar.Add(new($"{onek}_day", tarih.Value.Day.ToString(System.Globalization.CultureInfo.InvariantCulture)));

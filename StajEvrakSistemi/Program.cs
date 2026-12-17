@@ -21,6 +21,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 // OCR çağrısı yavaş olabilir, genel sınır 3 dakika (model başına sınır OcrServisi içinde)
 builder.Services.AddHttpClient<StajEvrakSistemi.Services.OcrServisi>(c => c.Timeout = TimeSpan.FromMinutes(3));
 builder.Services.AddHttpClient<StajEvrakSistemi.Services.GoogleFormServisi>(c => c.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient("GoogleFormOku", c => c.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
 var app = builder.Build();
 

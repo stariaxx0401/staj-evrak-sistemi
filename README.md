@@ -16,7 +16,7 @@ ASP.NET Core MVC, Entity Framework Core, SQLite, BCrypt.
 3. Projeyi Visual Studio'dan ya da `dotnet run` ile başlatın.
 
 ## Google Form entegrasyonu
-Yönetici bir belgeyi `Tamamlandı` durumuna aldığında, belge bilgileri `appsettings.json` içindeki `GoogleForm:ViewUrl` adresinden yayımlanmış forma gönderilir. Formun herkese açık yanıt adresi kullanılmalı; formdaki soru alanları değişirse `GoogleFormServisi` içindeki alan eşlemesi de güncellenmelidir. Servis her gönderim öncesinde yayımlanmış form yapısındaki soru kimliklerini denetler ve eşleşme değişmişse veri göndermeyi durdurur.
+Yönetici bir belgeyi `Tamamlandı` durumuna aldığında, öğrenci belgeye kendi Google Form adresini kaydettiyse bilgiler o forma; kaydetmediyse `appsettings.json` içindeki `GoogleForm:ViewUrl` varsayılan adresine gönderilir. Formun yayımlanmış olması ve listedeki soru başlıklarını içermesi gerekir. Servis her gönderim öncesinde soru başlıklarını ve formun gönderim adresini denetler; form yapısı beklenenden farklıysa veri göndermeyi durdurur.
 
 Öğrenci ve staj tarihleri Ek-16 kayıtlarından alınır; ad-soyad son kelime soyadı olacak şekilde ayrılır. Staj gün sayısında hesaplanan değer, yoksa belgedeki değer kullanılır. Devam edilmeyen gün sayısı uygulamada tutulmadığından ilgili cevap boş gönderilir. Başarılı gönderim kaydedilir; bağlantı veya eşleme hatasında belge `Tamamlandı` kalır ve yönetici tamamlananlar sayfasından yeniden deneyebilir.
 
