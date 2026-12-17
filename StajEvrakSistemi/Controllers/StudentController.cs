@@ -163,7 +163,7 @@ public class StudentController : Controller
                 sorunlar.Add((blokAlan, blokSonuc.Message!));
         }
 
-        // işveren kısmı ve staj yeri adı boş olmamalı (doküman 6.4, imza ve kaşe OCR ile finalde)
+        // işveren kısmı ve staj yeri adı boş olmamalı (doküman 6.4)
         if (string.IsNullOrWhiteSpace(model.IsverenAdSoyad))
             sorunlar.Add(("İşveren ad soyad", "İşveren adı soyadı boş olamaz."));
         if (string.IsNullOrWhiteSpace(model.IsverenGorev))
@@ -201,13 +201,16 @@ public class StudentController : Controller
 
                 BelgeIleKarsilastir(ocrSonuc.Form);
 
-                if (!ocrSonuc.IsverenImzaVar)
+                using var onayOkuma = model.Dosya.OpenReadStream();
+                var onayDurumu = await ocr.OnayAlanlariOku(onayOkuma, model.Dosya.ContentType);
+
+                if (!onayDurumu.IsverenImzaVar)
                     sorunlar.Add(("İşveren imzası", "İşveren imzası bulunamadı."));
-                if (!ocrSonuc.IsverenKaseVar)
+                if (!onayDurumu.IsverenKaseVar)
                     sorunlar.Add(("İşveren kaşesi", "İşveren kaşesi bulunamadı."));
-                if (ocrSonuc.OgrenciOnayImzali)
+                if (onayDurumu.OgrenciOnayImzali)
                     sorunlar.Add(("Öğrenci onayı", "Öğrenci onay kısmı boş olmalıdır."));
-                if (ocrSonuc.DanismanOnayDolu)
+                if (onayDurumu.DanismanOnayDolu)
                     sorunlar.Add(("Danışman onayı", "Staj danışmanı onay kısmı boş olmalıdır."));
             }
             catch (Exception e)
