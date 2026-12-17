@@ -1,6 +1,18 @@
-﻿@* öğrenci ana sayfası *@
-<h2>Öğrenci Paneli</h2>
-<p>Hoş geldiniz.</p>
+﻿@{
+    ViewData["Title"] = "Öğrenci paneli";
+}
 
-@* asp-controller ve asp-action: tıklanınca gidilecek sayfayı belirliyor *@
-<a asp-controller="Student" asp-action="EvrakYukle" class="btn btn-primary">Evrak Yükle</a>
+<div class="page-heading">
+    <div class="eyebrow">Öğrenci alanı</div>
+    <h1 class="h2">Staj başvurunuz için hazırsınız</h1>
+    <p>Ek-16 belgenizi gönderin veya daha önce ilettiğiniz başvurunun kontrol raporunu açın.</p>
+</div>
+
+<section class="dashboard-grid">
+    <a asp-controller="Student" asp-action="EvrakYukle" class="dashboard-card">
+        <span class="dashboard-icon">01</span>
+        <h3>Ek-16 yükle</h3>
+        <p>Belge bilgilerini girin, dosyanızı yükleyin ve doğrulama sürecini başlatın.</p>
+        <span class="btn btn-primary mt-3">Belge yüklemeye git</span>
+    </a>
+</section>

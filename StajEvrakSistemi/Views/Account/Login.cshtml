@@ -1,26 +1,26 @@
-﻿@*@* bu sayfaya LoginViewModel gelecek, form alanları ona bağlı *@
-@model StajEvrakSistemi.Models.LoginViewModel
+﻿@model StajEvrakSistemi.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Giriş yap";
+}
 
-<div class="row justify-content-center">
-    <div class="col-md-4">
-        <h2 class="mb-3">Giriş Yap</h2>
+<div class="login-wrap">
+    <section class="form-card login-card">
+        <span class="brand-mark" aria-hidden="true">SE</span>
+        <div class="eyebrow">Öğrenci ve yönetici hesabı</div>
+        <h1 class="h2">Tekrar hoş geldiniz</h1>
+        <p class="mb-4">Devam etmek için hesabınızla giriş yapın.</p>
 
-        @* method="post": form gönderilince şifre adrese yazılmasın diye *@
         <form method="post">
-            @* hata mesajları burada çıkacak, backend kısmı eklenince çalışır *@
-            <div asp-validation-summary="All" class="text-danger mb-2"></div>
-
+            <div asp-validation-summary="All" class="validation-summary-errors mb-3"></div>
             <div class="mb-3">
-                @* asp-for: alanı modeldeki Email özelliğine bağlıyor *@
-                <label asp-for="Email" class="form-label">E-posta</label>
-                <input asp-for="Email" class="form-control" />
+                <label asp-for="Email" class="form-label">E-posta adresi</label>
+                <input asp-for="Email" class="form-control" autocomplete="username" placeholder="ornek@universite.edu.tr" />
             </div>
-            <div class="mb-3">
+            <div class="mb-4">
                 <label asp-for="Password" class="form-label">Şifre</label>
-                @* type="password": yazılanlar ekranda nokta olarak görünsün *@
-                <input asp-for="Password" type="password" class="form-control" />
+                <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" placeholder="Şifrenizi girin" />
             </div>
-            <button type="submit" class="btn btn-primary w-100">Giriş</button>
+            <button type="submit" class="btn btn-primary w-100">Giriş yap</button>
         </form>
-    </div>
+    </section>
 </div>

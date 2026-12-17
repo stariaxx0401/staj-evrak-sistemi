@@ -1,20 +1,24 @@
 ﻿@model StajEvrakSistemi.Models.EvrakYukleViewModel
 
-<h2>Ek-16 Yükle</h2>
+<div class="page-heading">
+    <div class="eyebrow">Öğrenci alanı · Yeni başvuru</div>
+    <h1 class="h2">Ek-16 belgenizi gönderin</h1>
+    <p>Belgedeki bilgileri girin veya desteklenen bir dosyadan otomatik doldurmayı deneyin.</p>
+</div>
 
-<div class="row">
-    <div class="col-md-8">
+<section class="form-card">
         @* enctype="multipart/form-data": dosya göndermek için şart *@
-        <form asp-action="EvrakYukle" method="post" enctype="multipart/form-data">
-            <div asp-validation-summary="All" class="text-danger mb-2"></div>
+        <form asp-action="EvrakYukle" method="post" enctype="multipart/form-data" class="internship-form">
+            <div asp-validation-summary="All" class="validation-summary text-danger mb-2"></div>
 
-            <div class="mb-4">
-                <label class="form-label">Ek-16 belgesi (Word .docx, PDF, JPEG veya PNG; eski .doc desteklenmiyor)</label>
+            <div class="upload-intro">
+                <label class="form-label">Belge dosyası (.docx, PDF, JPEG veya PNG)</label>
                 <input asp-for="Dosya" class="form-control" accept=".docx,.pdf,.jpg,.jpeg,.png" />
+                <small class="text-secondary">Dosya seçtikten sonra otomatik doldurabilir veya bilgileri kendiniz girebilirsiniz. Eski .doc biçimi desteklenmez.</small>
             </div>
 
-            <div class="mb-4">
-                <button type="submit" asp-action="BelgedenDoldur" class="btn btn-outline-secondary">Belgeden doldur</button>
+            <div class="file-actions">
+                <button type="submit" asp-action="BelgedenDoldur" class="btn btn-outline-primary">Belgeden bilgileri doldur</button>
             </div>
 
             <h4>Öğrencinin bilgileri</h4>
@@ -57,8 +61,8 @@
             <div class="mb-2"><label class="form-label">Mühendis sayısı</label><input asp-for="MuhendisSayisi" class="form-control" /></div>
             <div class="mb-2"><label class="form-label">Mühendisin mezun olduğu bölüm (5'ten azsa zorunlu)</label><input asp-for="MuhendisBolumu" class="form-control" /></div>
 
-            <div class="mb-2">
-                <label class="form-label">Haftalık staj günleri</label><br />
+            <div class="weekly-days">
+                <span class="form-label w-100">Haftalık staj günleri</span>
                 @* value'lar DayOfWeek adlarıyla aynı olmalı *@
                 <label class="me-2"><input type="checkbox" name="HaftalikGunler" value="Monday" /> Pzt</label>
                 <label class="me-2"><input type="checkbox" name="HaftalikGunler" value="Tuesday" /> Sal</label>
@@ -77,11 +81,8 @@
             <div class="mb-2"><label class="form-label">E-posta</label><input asp-for="IsverenEposta" class="form-control" /></div>
             <div class="mb-4"><label class="form-label">Telefon (+90 xxx xxx xx xx)</label><input asp-for="IsverenTelefon" class="form-control" /></div>
 
-            <div class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "block")">
-                @Html.ValidationSummary(false)
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Yükle ve kontrole gönder</button>
             </div>
-            <div asp-validation-summary="All" class="text-danger mb-2"></div>
-            <button type="submit" class="btn btn-primary">Yükle ve Kontrol Et</button>
         </form>
-    </div>
-</div>sorun yok
+</section>
