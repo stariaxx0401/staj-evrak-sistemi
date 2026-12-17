@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StajEvrakSistemi.Data;
 using StajEvrakSistemi.Models.Entities;
+using StajEvrakSistemi.Services;
 
 namespace StajEvrakSistemi.Controllers;
 
@@ -18,7 +19,7 @@ public class AdminController : Controller
     {
         _db = db;
     }
-     
+
     public IActionResult Index() => View();
 
     // veri seti yükleme sayfası
@@ -210,6 +211,39 @@ public class AdminController : Controller
 
         TempData["Mesaj"] = "Belge Tamamlandı durumuna alındı.";
         return RedirectToAction("Tamamlandi");
+    }
+
+    // onaylanan ve tamamlanan belgelerden Ek-17 staj başvuru listesini (Excel) üretiyor,
+    // bölüm ve öğretim yılı doluysa sadece onlar, boşsa hepsi
+    public IActionResult Ek17Indir(string? bolum, string? yil, [FromServices] IWebHostEnvironment env)
+    {
+        var sorgu = _db.Documents
+            .Where(d => d.Status == DocumentStatus.Onaylandi || d.Status == DocumentStatus.Tamamlandi);
+
+        if (!string.IsNullOrWhiteSpace(bolum))
+            sorgu = sorgu.Where(d => d.Bolum.Contains(bolum));
+
+        if (!string.IsNullOrWhiteSpace(yil))
+            sorgu = sorgu.Where(d => d.OgretimYili.Contains(yil));
+
+        var belgeler = sorgu.ToList();
+        if (belgeler.Count == 0)
+        {
+            TempData["Mesaj"] = "Ek-17 için Onaylandı ya da Tamamlandı durumunda belge bulunamadı.";
+            return RedirectToAction("Basvurular");
+        }
+
+        var sablon = Path.Combine(env.ContentRootPath, "Templates", "Ek17Sablon.xlsx");
+        if (!System.IO.File.Exists(sablon))
+        {
+            TempData["Mesaj"] = "Ek-17 şablonu bulunamadı (Templates/Ek17Sablon.xlsx).";
+            return RedirectToAction("Basvurular");
+        }
+
+        var dosya = Ek17Uretici.Uret(belgeler, sablon);
+        return File(dosya,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"Ek17_{DateTime.Now:yyyyMMdd_HHmm}.xlsx");
     }
 
 }

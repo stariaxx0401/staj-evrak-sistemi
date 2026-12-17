@@ -32,6 +32,8 @@
     <input name="yil" value="@Context.Request.Query["yil"]" class="form-control" placeholder="Öğretim yılı" />
     <div class="col-auto">
         <button type="submit" class="btn btn-primary">Filtrele</button>
+        @* Ek-17: onaylanan ve tamamlanan belgeler, bölüm ve öğretim yılı kutuları doluysa onlara göre *@
+        <button type="submit" formaction="@Url.Action("Ek17Indir")" class="btn btn-outline-success">Ek-17 indir</button>
     </div>
 </form>
 
@@ -60,4 +62,4 @@
             </tr>
         }
     </tbody>
-</table> 
+</table>
