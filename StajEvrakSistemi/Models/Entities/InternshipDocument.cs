@@ -13,6 +13,7 @@ public class InternshipDocument
     public string FileType { get; set; } = "";
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
+    public DateTime? GoogleFormSubmittedAt { get; set; }
 
     // durum dışarıdan doğrudan değiştirilemesin, sadece ChangeStatus ile değişsin (kapsülleme)
     public DocumentStatus Status { get; private set; } = DocumentStatus.Yuklendi;

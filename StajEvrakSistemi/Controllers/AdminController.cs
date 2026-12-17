@@ -13,11 +13,13 @@ namespace StajEvrakSistemi.Controllers;
 public class AdminController : Controller
 {
     private readonly AppDbContext _db;
+    private readonly GoogleFormServisi _googleFormServisi;
 
     // veritabanı Program.cs'teki ayardan buraya otomatik geliyor
-    public AdminController(AppDbContext db)
+    public AdminController(AppDbContext db, GoogleFormServisi googleFormServisi)
     {
         _db = db;
+        _googleFormServisi = googleFormServisi;
     }
 
     public IActionResult Index() => View();
@@ -193,7 +195,7 @@ public class AdminController : Controller
 
     // Onaylandı durumundaki belgeyi Tamamlandı yapıyor
     [HttpPost]
-    public IActionResult Tamamla(int id)
+    public async Task<IActionResult> Tamamla(int id, CancellationToken cancellationToken)
     {
         var belge = _db.Documents.FirstOrDefault(d => d.Id == id);
         if (belge == null)
@@ -209,8 +211,47 @@ public class AdminController : Controller
         belge.ChangeStatus(DocumentStatus.Tamamlandi);
         _db.SaveChanges();
 
-        TempData["Mesaj"] = "Belge Tamamlandı durumuna alındı.";
+        TempData["Mesaj"] = await FormuGonder(belge, cancellationToken);
         return RedirectToAction("Tamamlandi");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> GoogleFormaGonder(int id, CancellationToken cancellationToken)
+    {
+        var belge = _db.Documents.FirstOrDefault(d => d.Id == id);
+        if (belge == null)
+            return NotFound();
+
+        if (belge.Status != DocumentStatus.Tamamlandi)
+        {
+            TempData["Mesaj"] = "Google Form yalnızca Tamamlandı durumundaki belge için gönderilebilir.";
+            return RedirectToAction("Tamamlandi");
+        }
+
+        if (belge.GoogleFormSubmittedAt.HasValue)
+        {
+            TempData["Mesaj"] = "Bu belgenin bilgileri Google Form'a zaten gönderildi.";
+            return RedirectToAction("Tamamlandi");
+        }
+
+        TempData["Mesaj"] = await FormuGonder(belge, cancellationToken);
+        return RedirectToAction("Tamamlandi");
+    }
+
+    private async Task<string> FormuGonder(
+        InternshipDocument belge,
+        CancellationToken cancellationToken)
+    {
+        var sonuc = await _googleFormServisi.GonderAsync(belge, cancellationToken);
+        if (!sonuc.Basarili)
+        {
+            return $"Belge Tamamlandı; Google Form gönderimi başarısız oldu: {sonuc.Hata} " +
+                   "Tamamlananlar sayfasından tekrar deneyebilirsiniz.";
+        }
+
+        belge.GoogleFormSubmittedAt = DateTime.UtcNow;
+        _db.SaveChanges();
+        return "Belge Tamamlandı ve öğrenci bilgileri Google Form'a gönderildi.";
     }
 
     // onaylanan ve tamamlanan belgelerden Ek-17 staj başvuru listesini (Excel) üretiyor,
