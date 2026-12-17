@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using StajEvrakSistemi.Data;
 using StajEvrakSistemi.Models;
 using StajEvrakSistemi.Models.Entities;
+using StajEvrakSistemi.Services;
 using StajEvrakSistemi.Validators;
 
 namespace StajEvrakSistemi.Controllers;
@@ -38,7 +39,7 @@ public class StudentController : Controller
     // 2) EVRAK YÜKLEME VE KONTROL (POST)
     // =====================================================
     [HttpPost]
-    public IActionResult EvrakYukle(EvrakYukleViewModel model)
+    public async Task<IActionResult> EvrakYukle(EvrakYukleViewModel model, [FromServices] OcrServisi ocr)
     {
         // giriş yapan öğrenciyi e-postasından buluyoruz
         var ogrenci = _db.Students.FirstOrDefault(s => s.Email == User.Identity!.Name);
@@ -63,6 +64,15 @@ public class StudentController : Controller
 
         // kontrol sonucunda çıkan sorunlar (alan adı, mesaj)
         var sorunlar = new List<(string Alan, string Mesaj)>();
+
+        // formdaki E/H kutucukları belgedekiyle aynı mı
+        void BelgeIleKarsilastir(EvrakYukleViewModel belgedeki)
+        {
+            if (belgedeki.Yurtdisi != model.Yurtdisi)
+                sorunlar.Add(("Yurtdışı", $"Belgede yurtdışı: {(belgedeki.Yurtdisi ? "Evet" : "Hayır")}, formda: {(model.Yurtdisi ? "Evet" : "Hayır")}. İkisi aynı olmalı."));
+            if (belgedeki.UcretAliyor != model.UcretAliyor)
+                sorunlar.Add(("Ücret", $"Belgede ücret: {(belgedeki.UcretAliyor ? "Evet" : "Hayır")}, formda: {(model.UcretAliyor ? "Evet" : "Hayır")}. İkisi aynı olmalı."));
+        }
 
         // ---- belgedeki öğrenci bilgileri veritabanındaki kayıtla uyuşuyor mu (doküman 4.3) ----
         if (Farkli(model.AdSoyad, ogrenci.AdSoyad))
@@ -166,6 +176,48 @@ public class StudentController : Controller
             sorunlar.Add(("Staj tarihleri", "Staj başlangıç ve bitiş tarihi girilmelidir."));
         else if (model.StajBitis < model.StajBaslangic)
             sorunlar.Add(("Staj tarihleri", "Bitiş tarihi başlangıç tarihinden önce olamaz."));
+
+        // ---- Word belgesinde tablolardan okuyup formla karşılaştırıyoruz ----
+        if (uzanti == ".docx")
+        {
+            try
+            {
+                using var wordAkim = model.Dosya.OpenReadStream();
+                BelgeIleKarsilastir(Ek16Okuyucu.Oku(wordAkim));
+            }
+            catch (Exception)
+            {
+                sorunlar.Add(("Belge", "Word belgesi okunamadı, Ek-16 biçiminde olmayabilir."));
+            }
+        }
+
+        // ---- imza, kaşe ve onay alanları (doküman 6.4), görüntü ve PDF'te OCR ile bakılıyor ----
+        if (new[] { ".pdf", ".jpg", ".jpeg", ".png" }.Contains(uzanti))
+        {
+            try
+            {
+                using var okuma = model.Dosya.OpenReadStream();
+                var ocrSonuc = await ocr.FormOku(okuma, model.Dosya.ContentType);
+
+                BelgeIleKarsilastir(ocrSonuc.Form);
+
+                if (!ocrSonuc.IsverenImzaVar)
+                    sorunlar.Add(("İşveren imzası", "İşveren imzası bulunamadı."));
+                if (!ocrSonuc.IsverenKaseVar)
+                    sorunlar.Add(("İşveren kaşesi", "İşveren kaşesi bulunamadı."));
+                if (ocrSonuc.OgrenciOnayImzali)
+                    sorunlar.Add(("Öğrenci onayı", "Öğrenci onay kısmı boş olmalıdır."));
+                if (ocrSonuc.DanismanOnayDolu)
+                    sorunlar.Add(("Danışman onayı", "Staj danışmanı onay kısmı boş olmalıdır."));
+            }
+            catch (Exception e)
+            {
+                // servis yoğun ya da kapalıysa belge onaylanmasın, öğrenci tekrar denesin
+                var ayrinti = e.Message.Length > 300 ? e.Message[..300] : e.Message;
+                sorunlar.Add(("Belge görüntüsü", "İmza ve kaşe kontrolü yapılamadı: " + ayrinti));
+            }
+        }
+
 
         // ---- dosyayı kaydediyoruz, adı rastgele olsun ki kimse tahmin edemesin ----
         var klasor = Path.Combine(_env.ContentRootPath, "Uploads");
@@ -300,7 +352,45 @@ public class StudentController : Controller
     }
 
     // =====================================================
-    // 4) RAPOR SAYFASI, öğrenci sadece kendi belgesini görebilir
+    // 4) WORD BELGESİNDEN FORMU DOLDURMA (henüz kaydetmez)
+    // =====================================================
+    [HttpPost]
+    public async Task<IActionResult> BelgedenDoldur(EvrakYukleViewModel model, [FromServices] OcrServisi ocr)
+    {
+        if (model.Dosya == null || model.Dosya.Length == 0)
+        {
+            ModelState.AddModelError("", "Önce bir dosya seçin.");
+            return View("EvrakYukle", model);
+        }
+
+        var uzanti = Path.GetExtension(model.Dosya.FileName).ToLower();
+        try
+        {
+            using var akim = model.Dosya.OpenReadStream();
+            EvrakYukleViewModel okunan;
+
+            if (uzanti == ".docx")
+                okunan = Ek16Okuyucu.Oku(akim);                  // Word: tablolardan okunuyor
+            else if (new[] { ".pdf", ".jpg", ".jpeg", ".png" }.Contains(uzanti))
+                okunan = (await ocr.FormOku(akim, model.Dosya.ContentType)).Form;   // görüntü: OCR
+            else
+            {
+                ModelState.AddModelError("", "Otomatik doldurma .docx, PDF, JPEG ve PNG için çalışır.");
+                return View("EvrakYukle", model);
+            }
+
+            ModelState.Clear(); // formda eski değerler değil okunanlar görünsün
+            return View("EvrakYukle", okunan);
+        }
+        catch (Exception)
+        {
+            ModelState.AddModelError("", "Belge okunamadı. Daha düz ve aydınlık bir fotoğraf deneyin.");
+            return View("EvrakYukle", model);
+        }
+    }
+
+    // =====================================================
+    // 6) RAPOR SAYFASI, öğrenci sadece kendi belgesini görebilir
     // =====================================================
     public IActionResult Rapor(int id)
     {

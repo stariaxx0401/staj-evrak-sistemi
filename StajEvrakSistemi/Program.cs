@@ -18,6 +18,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Account/AccessDenied"; // yetkisiz rol buraya yönleniyor
     });
 
+// OCR çağrısı yavaş olabilir, genel sınır 3 dakika (model başına sınır OcrServisi içinde)
+builder.Services.AddHttpClient<StajEvrakSistemi.Services.OcrServisi>(c => c.Timeout = TimeSpan.FromMinutes(3));
+
 var app = builder.Build();
 
 // veritabanında hiç kullanıcı yoksa test admini ve test öğrencisi ekliyoruz (sadece geliştirme için)
