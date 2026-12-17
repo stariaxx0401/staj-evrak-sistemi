@@ -44,5 +44,7 @@ Yönetici bir belgeyi `Tamamlandı` durumuna aldığında, öğrenci belgeye ken
 - Başvuru listesi, filtreleme, Tamamla ve Tamamlananlar
 - Diyagramlar ve rapor (docs klasörü)
 
-## Final için kalanlar
-OCR ve Ek-17 üretimi.
+## Final özellikleri
+- PDF ve JPEG/PNG belgelerde Gemini ile form alanı, işveren imza/kaşesi ve öğrenci/danışman onay alanları kontrol edilir. `.docx` dosyaları yerel okuyucuyla işlenir; eski `.doc` dosyaları desteklenmez.
+- Admin, Ek-17 Excel listesini `Onaylandı` veya `Tamamlandı` durumundaki belgelerden indirebilir; bölüm ve öğretim yılına göre filtreleyebilir. İndirmenin çalışması için `Templates/Ek17Sablon.xlsx` dosyası gerekir.
+- Belge `Tamamlandı` durumuna alındığında, öğrenci bilgileri kaydedilmiş Google Form'a (yoksa varsayılan forma) gönderilir.
