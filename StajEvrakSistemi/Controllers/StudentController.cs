@@ -54,24 +54,74 @@ public class StudentController : Controller
         }
 
         // sunucuda da formatı kontrol ediyoruz, sadece tarayıcıya güvenmiyoruz
-        var izinli = new[] { ".doc", ".docx", ".pdf", ".jpg", ".jpeg", ".png" };
+        var izinli = new[] { ".docx", ".pdf", ".jpg", ".jpeg", ".png" };
         var uzanti = Path.GetExtension(model.Dosya.FileName).ToLower();
         if (!izinli.Contains(uzanti))
         {
-            ModelState.AddModelError("", "Sadece Word (.doc/.docx), PDF, JPEG veya PNG yüklenebilir.");
+            ModelState.AddModelError("", "Sadece Word (.docx), PDF, JPEG veya PNG yüklenebilir. Eski .doc biçimi desteklenmiyor.");
             return View(model);
         }
 
         // kontrol sonucunda çıkan sorunlar (alan adı, mesaj)
         var sorunlar = new List<(string Alan, string Mesaj)>();
 
-        // formdaki E/H kutucukları belgedekiyle aynı mı
+        // Okuyucuların çıkarabildiği Ek-16 alanları, yükleme formundaki değerlerle aynı olmalı.
         void BelgeIleKarsilastir(EvrakYukleViewModel belgedeki)
         {
-            if (belgedeki.Yurtdisi != model.Yurtdisi)
-                sorunlar.Add(("Yurtdışı", $"Belgede yurtdışı: {(belgedeki.Yurtdisi ? "Evet" : "Hayır")}, formda: {(model.Yurtdisi ? "Evet" : "Hayır")}. İkisi aynı olmalı."));
-            if (belgedeki.UcretAliyor != model.UcretAliyor)
-                sorunlar.Add(("Ücret", $"Belgede ücret: {(belgedeki.UcretAliyor ? "Evet" : "Hayır")}, formda: {(model.UcretAliyor ? "Evet" : "Hayır")}. İkisi aynı olmalı."));
+            void Metin(string alan, string? belge, string? form)
+            {
+                if (Farkli(belge, form))
+                    sorunlar.Add((alan, $"Belgedeki {alan.ToLower(new CultureInfo("tr-TR"))} ile formdaki bilgi aynı olmalıdır."));
+            }
+
+            void Tarih(string alan, DateTime? belge, DateTime? form)
+            {
+                if (belge?.Date != form?.Date)
+                    sorunlar.Add((alan, $"Belgedeki {alan.ToLower(new CultureInfo("tr-TR"))} ile formdaki bilgi aynı olmalıdır."));
+            }
+
+            void Sayi(string alan, int? belge, int? form)
+            {
+                if (belge != form)
+                    sorunlar.Add((alan, $"Belgedeki {alan.ToLower(new CultureInfo("tr-TR"))} ile formdaki bilgi aynı olmalıdır."));
+            }
+
+            void Secim(string alan, bool belge, bool form)
+            {
+                if (belge != form)
+                    sorunlar.Add((alan, $"Belgedeki {alan.ToLower(new CultureInfo("tr-TR"))} ile formdaki bilgi aynı olmalıdır."));
+            }
+
+            Metin("Ad soyad", belgedeki.AdSoyad, model.AdSoyad);
+            Metin("T.C. kimlik numarası", belgedeki.TcKimlikNo, model.TcKimlikNo);
+            Metin("Uyruk", belgedeki.Uyruk, model.Uyruk);
+            Tarih("Doğum tarihi", belgedeki.DogumTarihi, model.DogumTarihi);
+            Metin("Öğrenci numarası", belgedeki.OgrenciNo, model.OgrenciNo);
+            Metin("Bölüm", belgedeki.Bolum, model.Bolum);
+            Sayi("Önceki staj gün sayısı", belgedeki.OncekiStajGunSayisi, model.OncekiStajGunSayisi);
+            Metin("Öğretim yılı", belgedeki.OgretimYili, model.OgretimYili);
+            Metin("E-posta", belgedeki.Eposta, model.Eposta);
+            Metin("Öğrenci telefonu", belgedeki.Telefon, model.Telefon);
+            Metin("Adres", belgedeki.Adres, model.Adres);
+            Metin("Sağlık yardım statüsü", belgedeki.SaglikYardimiStatusu, model.SaglikYardimiStatusu);
+            Metin("İşyeri adı", belgedeki.IsyeriAdi, model.IsyeriAdi);
+            Metin("Hizmet alanı", belgedeki.HizmetAlani, model.HizmetAlani);
+            Metin("İşyeri telefonu", belgedeki.IsyeriTelefon, model.IsyeriTelefon);
+            Metin("İşyeri faksı", belgedeki.IsyeriFaks, model.IsyeriFaks);
+            Metin("İşyeri e-postası", belgedeki.IsyeriEposta, model.IsyeriEposta);
+            Metin("İşyeri web adresi", belgedeki.IsyeriWeb, model.IsyeriWeb);
+            Metin("İşyeri adresi", belgedeki.IsyeriAdres, model.IsyeriAdres);
+            Sayi("Mühendis sayısı", belgedeki.MuhendisSayisi, model.MuhendisSayisi);
+            Sayi("Çalışan sayısı", belgedeki.CalisanSayisi, model.CalisanSayisi);
+            Tarih("Staj başlangıç tarihi", belgedeki.StajBaslangic, model.StajBaslangic);
+            Tarih("Staj bitiş tarihi", belgedeki.StajBitis, model.StajBitis);
+            Sayi("Staj gün sayısı", belgedeki.BelgedekiGunSayisi, model.BelgedekiGunSayisi);
+            Secim("Yurtdışı stajı", belgedeki.Yurtdisi, model.Yurtdisi);
+            Secim("Ücret bilgisi", belgedeki.UcretAliyor, model.UcretAliyor);
+            Metin("İşveren adı soyadı", belgedeki.IsverenAdSoyad, model.IsverenAdSoyad);
+            Metin("İşveren görevi", belgedeki.IsverenGorev, model.IsverenGorev);
+            Metin("İşveren e-postası", belgedeki.IsverenEposta, model.IsverenEposta);
+            Metin("İşveren telefonu", belgedeki.IsverenTelefon, model.IsverenTelefon);
         }
 
         // ---- belgedeki öğrenci bilgileri veritabanındaki kayıtla uyuşuyor mu (doküman 4.3) ----
@@ -177,7 +227,7 @@ public class StudentController : Controller
         else if (model.StajBitis < model.StajBaslangic)
             sorunlar.Add(("Staj tarihleri", "Bitiş tarihi başlangıç tarihinden önce olamaz."));
 
-        // ---- Word belgesinde tablolardan okuyup formla karşılaştırıyoruz ----
+        // ---- Word ve OCR okuyucuları aynı alan karşılaştırmalarından geçiyor ----
         if (uzanti == ".docx")
         {
             try
@@ -378,7 +428,7 @@ public class StudentController : Controller
                 okunan = (await ocr.FormOku(akim, model.Dosya.ContentType)).Form;   // görüntü: OCR
             else
             {
-                ModelState.AddModelError("", "Otomatik doldurma .docx, PDF, JPEG ve PNG için çalışır.");
+                ModelState.AddModelError("", "Otomatik doldurma .docx, PDF, JPEG ve PNG için çalışır. Eski .doc biçimi desteklenmiyor.");
                 return View("EvrakYukle", model);
             }
 

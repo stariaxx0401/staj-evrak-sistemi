@@ -15,6 +15,17 @@ ASP.NET Core MVC, Entity Framework Core, SQLite, BCrypt.
 2. `StajEvrakSistemi` klasöründe `dotnet ef database update` komutunu çalıştırın.
 3. Projeyi Visual Studio'dan ya da `dotnet run` ile başlatın.
 
+## OCR yapılandırması
+PDF ve görüntülerde OCR kullanmak için proje klasöründe Gemini API anahtarını ve hesabınızda kullanılabilir model adını yerel User Secrets'a kaydedin:
+
+```powershell
+cd StajEvrakSistemi
+dotnet user-secrets set "Gemini:ApiKey" "<Gemini API anahtarınız>"
+dotnet user-secrets set "Gemini:Model" "<kullanılabilir Gemini model adı>"
+```
+
+Anahtarı kaynak koda veya `appsettings.json` dosyasına eklemeyin. `.docx` belgeleri yerel okuyucuyla işlenir; eski `.doc` dosyaları desteklenmez.
+
 ## Google Form entegrasyonu
 Yönetici bir belgeyi `Tamamlandı` durumuna aldığında, öğrenci belgeye kendi Google Form adresini kaydettiyse bilgiler o forma; kaydetmediyse `appsettings.json` içindeki `GoogleForm:ViewUrl` varsayılan adresine gönderilir. Formun yayımlanmış olması ve listedeki soru başlıklarını içermesi gerekir. Servis her gönderim öncesinde soru başlıklarını ve formun gönderim adresini denetler; form yapısı beklenenden farklıysa veri göndermeyi durdurur.
 
