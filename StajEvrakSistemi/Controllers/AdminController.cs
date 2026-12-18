@@ -170,7 +170,7 @@ public class AdminController : Controller
     // tamamlanan başvurular, ayrı sekmede listeleniyor
     public IActionResult Tamamlandi()
     {
-        var liste = _db.Documents.Include(d => d.Student)
+       var liste = _db.Documents.Include(d => d.Student)
             .Where(d => d.Status == DocumentStatus.Tamamlandi)
             .OrderByDescending(d => d.CompletedAt)
             .ToList();
@@ -212,6 +212,75 @@ public class AdminController : Controller
         _db.SaveChanges();
 
         TempData["Mesaj"] = await FormuGonder(belge, cancellationToken);
+        return RedirectToAction("Tamamlandi");
+    }
+
+    // admin belgeyi siliyor (doküman bölüm 5: silme sadece admin sayfasından)
+    [HttpPost]
+    public IActionResult Sil(int id, [FromServices] IWebHostEnvironment env)
+    {
+        var belge = _db.Documents.FirstOrDefault(d => d.Id == id);
+        if (belge == null)
+            return NotFound();
+
+        // belgeye bağlı raporları ve içindeki hataları da siliyoruz
+        var raporlar = _db.ValidationReports.Include(r => r.Issues).Where(r => r.DocumentId == id).ToList();
+        foreach (var r in raporlar)
+            _db.ValidationIssues.RemoveRange(r.Issues);
+        _db.ValidationReports.RemoveRange(raporlar);
+
+        // yüklenen dosyayı da diskten siliyoruz
+        var yol = Path.Combine(env.ContentRootPath, "Uploads", belge.FilePath);
+        if (System.IO.File.Exists(yol))
+            System.IO.File.Delete(yol);
+
+        _db.Documents.Remove(belge);
+        _db.SaveChanges();
+
+        TempData["Mesaj"] = "Belge silindi.";
+        return RedirectToAction("Tamamlandi");
+    }
+
+    // admin Tamamlandı belgenin bazı alanlarını düzeltebiliyor (doküman bölüm 5: güncelleme sadece admin sayfasında)(ad soyad, staj başlangıç, staj bitiş, belgedeki gün sayısı) ve işyeri adın
+    [HttpGet]
+    public IActionResult Duzenle(int id)
+    {
+        var belge = _db.Documents.FirstOrDefault(d => d.Id == id);
+        if (belge == null)
+            return NotFound();
+
+        return View(belge);
+    }
+
+    [HttpPost]
+    public IActionResult Duzenle(int id, string ogrenciAdSoyad, string isyeriAdi,
+        DateTime? stajBaslangic, DateTime? stajBitis, int belgedekiGunSayisi)
+    {
+        var belge = _db.Documents.FirstOrDefault(d => d.Id == id);
+        if (belge == null)
+            return NotFound();
+
+        // sadece bu alanları alıyoruz, formdan başka alan gelse bile değişmez
+        if (string.IsNullOrWhiteSpace(ogrenciAdSoyad) || string.IsNullOrWhiteSpace(isyeriAdi))
+        {
+            TempData["Mesaj"] = "Ad soyad ve işyeri adı boş olamaz.";
+            return RedirectToAction("Duzenle", new { id });
+        }
+
+        if (stajBaslangic == null || stajBitis == null || stajBitis < stajBaslangic)
+        {
+            TempData["Mesaj"] = "Staj tarihleri eksik ya da bitiş başlangıçtan önce.";
+            return RedirectToAction("Duzenle", new { id });
+        }
+
+        belge.OgrenciAdSoyad = ogrenciAdSoyad.Trim();
+        belge.IsyeriAdi = isyeriAdi.Trim();
+        belge.StajBaslangic = stajBaslangic;
+        belge.StajBitis = stajBitis;
+        belge.BelgedekiGunSayisi = belgedekiGunSayisi;
+        _db.SaveChanges();
+
+        TempData["Mesaj"] = "Belge güncellendi.";
         return RedirectToAction("Tamamlandi");
     }
 

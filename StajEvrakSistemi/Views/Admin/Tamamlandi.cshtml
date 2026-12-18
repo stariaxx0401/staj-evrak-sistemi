@@ -34,12 +34,17 @@
                 </td>
                 <td>
                     <a asp-action="Detay" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">Rapor</a>
+                    <a asp-action="Duzenle" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
                     @if (!b.GoogleFormSubmittedAt.HasValue)
                     {
                         <form asp-action="GoogleFormaGonder" asp-route-id="@b.Id" method="post">
                             <button type="submit" class="btn btn-sm btn-outline-success">Google Form'a gönder / tekrar dene</button>
                         </form>
                     }
+                        <form asp-action="Sil" asp-route-id="@b.Id" method="post"
+                              onsubmit="return confirm('Bu belge kalıcı olarak silinecek. Emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
                 </td>
             </tr>
         }
